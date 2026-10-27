@@ -17,10 +17,14 @@ from sqlalchemy import func, select
 from backend.app.database import get_db
 from backend.app.main import app
 from backend.app.models.audit import AuditLog
-from backend.app.models.financial import DisbursementTranche, LoanAccount, Repayment
+from backend.app.config import settings
+from backend.app.models.document import Document
+from backend.app.models.financial import BudgetLine, DisbursementTranche, LoanAccount, Repayment
 from backend.app.models.governance import ApprovalRequest, ApprovalStep, WorkflowDefinition
 from backend.app.models.project import PipelineStatus, Project
 from backend.app.services.audit_chain import verify_stored_chain
+from backend.scripts import seed_demo_budgets as budgets
+from backend.scripts import seed_demo_documents as documents
 from backend.scripts import seed_realistic_data as realistic
 from backend.scripts import seed_test_workflows as workflows
 from backend.scripts import validate_data_integrity as integrity
@@ -276,6 +280,19 @@ async def test_reseeding_replaces_the_data_with_an_identical_set(seeded):
     after = (await seeded.execute(select(Project.id, Project.project_code).order_by(Project.project_code))).all()
     assert after == before  # same ids, so links to projects stay valid across reseeds
     assert [await _count(seeded, m) for m in (LoanAccount, DisbursementTranche, Repayment)] == counts
+
+
+async def test_reseeding_on_its_own_clears_budgets_and_documents_from_the_other_demo_seeds(seeded, monkeypatch):
+    # Run alone (not through the demo reset), the seed used to stop on budget_lines still pointing at projects
+    monkeypatch.setattr(settings, "DOCUMENT_STORAGE", "database")  # keep the demo PDFs off the disk
+    assert await budgets.seed(seeded) > 0
+    assert await documents.seed(seeded) > 0
+
+    assert await realistic.seed(seeded, today=TODAY) == 50
+
+    assert await _count(seeded, BudgetLine) == 0
+    assert await _count(seeded, Document) == 0
+    assert await _count(seeded, Project) == 50
 
 
 async def test_validator_reports_corruption_in_stored_data(seeded):

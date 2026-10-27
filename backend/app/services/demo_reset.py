@@ -1,9 +1,9 @@
 """Put a demo instance back to the synthetic test portfolio, from the Admin screen.
 
-This is the same data as running seed_realistic_data, seed_test_workflows, seed_demo_documents and seed_demo_budgets, but it also clears
-the records a demo audience may have added since (insurance, contacts, documents and the like),
-which those scripts do not know about. Users and the audit log are kept: the reset itself is
-audited.
+This is the same data as running seed_realistic_data, seed_test_workflows, seed_demo_documents and seed_demo_budgets.
+seed_realistic_data clears every record linked to a project first (clear_project_records below), so what a
+demo audience added since (insurance, contacts, documents and the like) goes too. The reset also puts settings
+and approval rules back to their defaults. Users and the audit log are kept: the reset itself is audited.
 
 Off unless DEMO_RESET_ENABLED is true and the demo accounts are allowed, so it can only exist where
 the published demo passwords already make the data public. It also refuses to run on a database
@@ -82,8 +82,7 @@ async def reset_demo_data(db: AsyncSession, today: Optional[date] = None) -> Dic
         raise DemoResetRefused("This database holds data loaded from the bank; it cannot be reset to demo data")
 
     started = time.monotonic()
-    await clear_project_records(db)
-    projects = await seed_realistic_data.seed(db, today=today)
+    projects = await seed_realistic_data.seed(db, today=today)  # clears everything linked to projects first
     # Settings and approval rules a demo audience changed go back to the defaults (their requests are gone now)
     await db.execute(Base.metadata.tables["app_parameters"].delete())
     await db.execute(Base.metadata.tables["workflow_definitions"].delete())

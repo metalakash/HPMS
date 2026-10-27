@@ -53,6 +53,7 @@ from backend.app.models.risk import Milestone, RiskRegisterEntry
 from backend.app.services import energy_financing
 from backend.app.services.covenant_engine import Quarter
 from backend.app.services.covenant_service import CovenantService
+from backend.app.services.demo_reset import clear_project_records
 from backend.app.services.filing_calendar import FilingPeriod, period_ends
 from backend.app.services.risk_service import bs_string, compute_severity
 
@@ -692,6 +693,8 @@ async def seed(session: AsyncSession, today: date | None = None) -> int:
     today = today or date.today()
     projects = build_projects(rng)
 
+    # Everything linked to a project first, including what the other demo seeds add (budgets, documents)
+    await clear_project_records(session)
     for model in DELETE_ORDER:
         await session.execute(delete(model))
 
