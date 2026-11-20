@@ -11,8 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy application code (setuptools needs backend/ present to resolve packages)
 COPY . .
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -e .
+# Install Python dependencies (the base image's pip has advisories of its own)
+RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -e .
 
 # Create non-root user
 RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  fieldLabel,
   formatCompact,
   formatDate,
   formatMW,
@@ -50,6 +51,15 @@ describe('formatters', () => {
     expect(humanize('proposal_under_pipeline')).toBe('Proposal under pipeline');
     expect(humanize('CBS_SYNCED')).toBe('Cbs synced');
     expect(humanize(null)).toBe('—');
+  });
+
+  it('labels database field names the way a reader says them', () => {
+    expect(fieldLabel('forecast_cod_ad')).toBe('Forecast COD (AD)');
+    expect(fieldLabel('interest_rate_pct')).toBe('Interest rate (%)');
+    expect(fieldLabel('maturity_ad')).toBe('Maturity (AD)');
+    expect(fieldLabel('drop_reason')).toBe('Drop reason');
+    expect(fieldLabel('ad')).toBe('Ad');
+    expect(fieldLabel(undefined)).toBe('—');
   });
 });
 

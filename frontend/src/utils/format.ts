@@ -72,3 +72,21 @@ export function humanize(value: string | null | undefined): string {
   const text = value.replace(/[_-]+/g, ' ').trim().toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+const FIELD_ACRONYMS: Record<string, string> = {
+  cod: 'COD', ppa: 'PPA', dscr: 'DSCR', icr: 'ICR', ltv: 'LTV', npr: 'NPR', cbs: 'CBS', cif: 'CIF',
+  esg: 'ESG', esia: 'ESIA', mw: 'MW', gwh: 'GWh', ttm: 'TTM', id: 'ID', emi: 'EMI', ebitda: 'EBITDA',
+};
+const FIELD_UNITS: Record<string, string> = { ad: 'AD', bs: 'BS', pct: '%', npr: 'NPR', mw: 'MW', gwh: 'GWh' };
+
+/** A database field name as a reader would say it: `forecast_cod_ad` → "Forecast COD (AD)". */
+export function fieldLabel(field: string | null | undefined): string {
+  if (!field) return '—';
+  const words = field.split(/[_-]+/).filter(Boolean).map((w) => w.toLowerCase());
+  const last = words.length > 1 ? words[words.length - 1] : undefined;
+  const unit = last ? FIELD_UNITS[last] : undefined;
+  if (unit) words.pop();
+  const text = words.map((w) => FIELD_ACRONYMS[w] ?? w).join(' ');
+  const label = text.charAt(0).toUpperCase() + text.slice(1);
+  return unit ? `${label} (${unit})` : label;
+}

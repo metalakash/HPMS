@@ -71,7 +71,7 @@ describe('ApprovalQueuePage', () => {
     await within(table).findByText('Upper Trishuli (SBL-HPP-0001)'); // past the loading skeleton
     const [, first, second] = within(table).getAllByRole('row');
     expect(first).toHaveTextContent('Upper Trishuli (SBL-HPP-0001)');
-    expect(first).toHaveTextContent('Forecast cod ad');
+    expect(first).toHaveTextContent('Forecast COD (AD)');
     expect(first).toHaveTextContent('Maya Maker');
     expect(first).toHaveTextContent('Awaiting first check');
     expect(within(first as HTMLElement).getByRole('button', { name: 'Review' })).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe('ApprovalQueuePage', () => {
     const dialog = screen.getByRole('dialog', { name: 'Upper Trishuli (SBL-HPP-0001)' });
     expect(dialog).toHaveTextContent('Monsoon delay per NEA letter 2083/06/15');
     const change = within(within(dialog).getByRole('table', { name: 'Proposed changes' })).getAllByRole('row')[1];
-    expect(change).toHaveTextContent('Forecast cod ad');
+    expect(change).toHaveTextContent('Forecast COD (AD)');
     expect(change).toHaveTextContent('—');
     expect(change).toHaveTextContent('2027-03-31');
     expect(dialog).toHaveTextContent('Nothing changes yet');

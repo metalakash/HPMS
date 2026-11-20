@@ -23,7 +23,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      sourcemap: true,
+      // Maps would publish the readable source with the site; build with HPMS_SOURCEMAP=true to debug a build
+      sourcemap: env.HPMS_SOURCEMAP === 'true',
       rollupOptions: {
         output: {
           manualChunks(id: string) {

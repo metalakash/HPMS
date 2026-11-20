@@ -13,7 +13,7 @@ import { BaseModal } from '@/components/modals/BaseModal';
 import { useApprovalQueue, useDecideApproval } from '@/hooks/queries';
 import { getErrorMessage } from '@/services/api';
 import type { ApprovalItem, ApprovalQueueFilters, ApprovalStateName } from '@/types/api';
-import { formatDate, humanize } from '@/utils/format';
+import { fieldLabel, formatDate, humanize } from '@/utils/format';
 
 const MIN_REJECTION_REMARKS = 10;
 
@@ -43,7 +43,7 @@ function Value({ value }: { value: unknown }) {
   return (
     <table className="text-xs">
       <thead>
-        <tr>{keys.map((k) => <th key={k} scope="col" className="pr-2 text-left font-medium text-muted">{humanize(k)}</th>)}</tr>
+        <tr>{keys.map((k) => <th key={k} scope="col" className="pr-2 text-left font-medium text-muted">{fieldLabel(k)}</th>)}</tr>
       </thead>
       <tbody>
         {value.map((row, index) => (
@@ -58,7 +58,7 @@ function Value({ value }: { value: unknown }) {
 
 function summary(item: ApprovalItem): string {
   const fields = Object.keys(item.changes ?? {});
-  return fields.length ? fields.map(humanize).join(', ') : '—';
+  return fields.length ? fields.map(fieldLabel).join(', ') : '—';
 }
 
 /** Change requests the signed-in user may see: checkers see all, makers their own. */
@@ -257,7 +257,7 @@ function ReviewModal({ item, onClose }: { item: ApprovalItem; onClose: () => voi
             {fields.map((field) => (
               <tr key={field} className="border-b border-line last:border-0">
                 <th scope="row" className="py-2 pr-3 text-left font-medium">
-                  {humanize(field)}
+                  {fieldLabel(field)}
                 </th>
                 <td className="py-2 pr-3 align-top text-muted"><Value value={item.previous_values?.[field]} /></td>
                 <td className="py-2 align-top font-medium"><Value value={item.changes?.[field]} /></td>

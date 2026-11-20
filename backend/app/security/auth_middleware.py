@@ -196,6 +196,23 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     return user
 
 
+async def session_refusal(db, payload: dict) -> Optional[str]:
+    """Why an otherwise valid token must not open a session (blocked, signed out, MFA pending); None if it may.
+
+    For callers outside the HTTP dependency, such as the WebSocket, so a token that the API refuses is refused there too.
+    """
+    user = CurrentUser(payload)
+    if not user.is_authenticated or user.uuid is None:
+        return "User not authenticated"
+    if await _is_blocked(db, user.uuid):
+        return "Account is disabled"
+    if await _is_revoked(db, payload.get("jti")):
+        return "Signed out; sign in again"
+    if payload.get("mfa_enrol") and not await _mfa_enabled(db, user.uuid):
+        return "Two-step sign-in must be set up first"
+    return None
+
+
 async def _is_blocked(db, user_id: UUID) -> bool:
     from sqlalchemy import select
     from backend.app.models.auth import User

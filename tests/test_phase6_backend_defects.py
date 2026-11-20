@@ -171,6 +171,20 @@ class TestNotificationsWebSocket:
                 ws.receive_json()
         assert exc.value.code == 1008
 
+    @pytest.mark.parametrize("check", ["_is_blocked", "_is_revoked"])
+    def test_token_the_api_refuses_is_refused_here(self, client, monkeypatch, check):
+        """A blocked user or a signed-out token must not keep receiving notifications."""
+        from backend.app.security import auth_middleware
+
+        async def refused(db, value):
+            return True
+
+        monkeypatch.setattr(auth_middleware, check, refused)
+        with pytest.raises(WebSocketDisconnect) as exc:
+            with client.websocket_connect(f"ws://localhost/ws/notifications?token={make_token()}") as ws:
+                ws.receive_json()
+        assert exc.value.code == 1008
+
     def test_admin_endpoints_need_admin(self, client):
         assert client.get("/ws/stats").status_code in (401, 403)
         assert client.get("/ws/stats", headers=auth(make_token(UserRole.MAKER))).status_code == 403

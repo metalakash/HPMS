@@ -805,7 +805,9 @@ async def test_performance_lists_operating_projects_weakest_delivery_first(api, 
 
 
 async def test_maintenance_lists_upcoming_soonest_first_and_completed_latest_first(api):
-    data = (await api.get("/api/v1/maintenance")).json()["data"]
+    # The seed is dated TODAY; the endpoint's default one-year window runs back from the real date
+    year_from_seed_date = 365 + (date.today() - TODAY).days
+    data = (await api.get("/api/v1/maintenance", params={"days_back": year_from_seed_date})).json()["data"]
     assert (len(data["upcoming"]), len(data["completed"])) == (34, 51)
     due = [m["scheduled_date_ad"] for m in data["upcoming"]]
     done = [m["actual_date_ad"] for m in data["completed"]]

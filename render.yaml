@@ -35,6 +35,12 @@ services:
       # cannot lock the demo accounts. Inside the bank leave the default (user).
       - key: LOGIN_LOCKOUT_SCOPE
         value: "user_ip"
+      # Browser -> Vercel (sets X-Forwarded-For to the visitor) -> Render's proxy (appends Vercel's address) -> app:
+      # the visitor is 2nd from the right. Without this every visitor shares the proxy's address, so the lockout
+      # above becomes global. Check after deploying: 5 wrong passwords for `guest` from a phone on mobile data,
+      # then `guest` still signs in from the laptop on another network.
+      - key: TRUSTED_PROXY_HOPS
+        value: "2"
       - key: DEBUG
         value: "false"
 

@@ -31,7 +31,7 @@ dependencies = [
     "pyotp>=2.9.0",
     "qrcode[pil]>=7.4.2",
     "reportlab>=4.0.0",
-    "pypdf>=5.1.0",  # replaces PyPDF2 (unmaintained; PYSEC-2026-1835)
+    "pypdf>=6.21.4",  # replaces PyPDF2 (unmaintained; PYSEC-2026-1835)
     "openpyxl>=3.1.0",
     "python-docx>=1.1.0",
     "croniter>=2.0.0",
@@ -43,8 +43,12 @@ dependencies = [
     "urllib3>=2.8.0",
     "anyio>=4.14.2",
     "idna>=3.15",
-    "pyasn1>=0.6.4",
+    "pyasn1>=0.6.5",
     "lxml>=6.1.0",
+    # pip-audit 2026-11-18
+    "pillow>=13.0.0",  # via reportlab
+    "certifi>=2026.10.18",
+    "dnspython>=2.9.2",  # via email-validator
 ]
 
 [project.optional-dependencies]

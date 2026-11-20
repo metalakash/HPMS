@@ -10,7 +10,7 @@ from datetime import datetime
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status, Depends, HTTPException
 
 from backend.app.config import settings
-from backend.app.security.auth_middleware import TokenManager, CurrentUser, require_admin
+from backend.app.security.auth_middleware import TokenManager, CurrentUser, require_admin, session_refusal
 from backend.app.websocket.ws_handler import (
     WebSocketConnectionHandler,
     connection_manager,
@@ -90,6 +90,15 @@ async def websocket_notifications(websocket: WebSocket):
         from uuid import UUID
 
         user_id = UUID(user_id)
+
+        # Same refusals as the HTTP API: a blocked user, a signed-out token, or MFA enrolment pending
+        from backend.app.database import async_session_maker
+        async with async_session_maker() as db:
+            refusal = await session_refusal(db, payload)
+        if refusal:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason=refusal)
+            logger.warning("WebSocket connection rejected: %s", refusal)
+            return
 
     except Exception as e:
         await websocket.close(
