@@ -3,6 +3,7 @@
 import ipaddress
 import json
 import logging
+import re
 from typing import Iterable, List, Optional, Sequence, Union
 
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -20,6 +21,17 @@ DOCS_CSP = (
     "worker-src blob:; frame-ancestors 'none'"
 )
 DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
+
+
+class RedactTokenInLogs(logging.Filter):
+    """The notifications WebSocket carries the session token in its URL, and uvicorn logs that URL: keep it out."""
+
+    PATTERN = re.compile(r"([?&]token=)[^&\s\"']+")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(self.PATTERN.sub(r"\1[redacted]", a) if isinstance(a, str) else a for a in record.args)
+        return True
 
 
 def parse_networks(spec: Union[str, Iterable[str], None]) -> List[IPNetwork]:

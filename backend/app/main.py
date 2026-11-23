@@ -14,9 +14,11 @@ from sqlalchemy import text
 
 from .config import settings
 from .database import get_db, engine, close_db
-from .middleware.security import IPAllowlistMiddleware, apply_security_headers, parse_networks
+from .middleware.security import IPAllowlistMiddleware, RedactTokenInLogs, apply_security_headers, parse_networks
 
 logger = logging.getLogger(__name__)
+for _server_logger in ("uvicorn.error", "uvicorn.access"):
+    logging.getLogger(_server_logger).addFilter(RedactTokenInLogs())
 
 # Rate limiter
 limiter = Limiter(key_func=get_remote_address)

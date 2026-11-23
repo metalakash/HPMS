@@ -119,6 +119,27 @@ async def test_real_app_sends_headers_on_every_response():
         assert r.headers["cache-control"] == "no-store"
 
 
+def test_websocket_token_never_reaches_the_server_logs():
+    import logging
+
+    from backend.app.middleware.security import RedactTokenInLogs
+
+    record = logging.LogRecord("uvicorn.error", logging.INFO, "", 0, '%s - "WebSocket %s" [accepted]',
+                               ("1.2.3.4:5", "/ws/notifications?token=abc.def.ghi&x=1"), None)
+    assert RedactTokenInLogs().filter(record) is True
+    assert record.getMessage() == '1.2.3.4:5 - "WebSocket /ws/notifications?token=[redacted]&x=1" [accepted]'
+
+
+def test_vercel_csp_lets_the_page_reach_only_itself_and_the_api_socket():
+    from pathlib import Path
+
+    config = json.loads((Path(__file__).resolve().parents[2] / "vercel.json").read_text())
+    csp = next(h["value"] for h in config["headers"][0]["headers"] if h["key"] == "Content-Security-Policy")
+    connect = next(d.strip() for d in csp.split(";") if d.strip().startswith("connect-src"))
+    assert connect == "connect-src 'self' wss://hpms-api.onrender.com"
+    assert "VITE_WS_BASE_URL=wss://hpms-api.onrender.com" in config["buildCommand"]
+
+
 def test_vercel_spa_csp_matches_built_inline_script():
     """The theme bootstrap in index.html is allowed by hash; editing it without updating vercel.json breaks it."""
     import base64
