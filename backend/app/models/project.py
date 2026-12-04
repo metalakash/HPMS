@@ -38,7 +38,19 @@ class Project(Base, TimestampedMixin):
     province = Column(String(100))
     district = Column(String(100))
     local_level = Column(String(100))
-    
+    ward_no = Column(Integer)
+    tole = Column(String(255))
+    latitude = Column(Numeric(9, 6))
+    longitude = Column(Numeric(9, 6))
+
+    # The borrowing company (profile section 1)
+    borrower_id = Column(UUID(as_uuid=True), ForeignKey('borrowers.id'), index=True)
+    es_risk_rating = Column(String(20))  # environmental and social risk: high, medium, low
+    financial_closure_ad = Column(Date)
+    financial_closure_bs = Column(String(10))
+    construction_start_ad = Column(Date)
+    construction_start_bs = Column(String(10))
+
     # Technical specs
     installed_capacity_mw = Column(Numeric(12, 4), nullable=False)
     project_stage = Column(String(50), nullable=False)
@@ -62,6 +74,7 @@ class Project(Base, TimestampedMixin):
     drop_reason = Column(Text)  # MANDATORY when pipeline_status = DROPPED
     
     # Relationships
+    borrower = relationship("Borrower", back_populates="projects")
     technical_specs = relationship("ProjectTechnicalSpecs", back_populates="project", uselist=False)
     hydrology_records = relationship("HydrologyRecord", back_populates="project")
     water_licenses = relationship("WaterLicense", back_populates="project")
@@ -114,7 +127,29 @@ class ProjectTechnicalSpecs(Base, TimestampedMixin):
     plant_type = Column(String(100))
     turbine_type = Column(String(100))
     transmission_km = Column(Numeric(8, 2))
-    
+
+    # Profile section 3: design, energy and civil works
+    gross_head_m = Column(Numeric(10, 2))
+    design_energy_gwh = Column(Numeric(12, 3))
+    estimated_energy_gwh = Column(Numeric(12, 3))
+    river_name = Column(String(255))
+    river_basin = Column(String(255))
+    unit_count = Column(Integer)
+    transmission_voltage_kv = Column(Numeric(8, 2))
+    substation_capacity_mva = Column(Numeric(10, 2))
+    interconnection_point = Column(String(255))
+    conveyance_type = Column(String(40))  # underground_tunnel, surface_penstock, combined, canal_based
+    headrace_tunnel_length_m = Column(Numeric(10, 2))
+    headrace_tunnel_diameter_m = Column(Numeric(6, 2))
+    penstock_length_m = Column(Numeric(10, 2))
+    penstock_diameter_m = Column(Numeric(6, 2))
+    penstock_material = Column(String(40))
+    underground_powerhouse = Column(Boolean)
+    surge_shaft_present = Column(Boolean)
+    surge_shaft_height_m = Column(Numeric(8, 2))
+    tailrace_tunnel_length_m = Column(Numeric(10, 2))
+    access_tunnel_length_m = Column(Numeric(10, 2))
+
     project = relationship("Project", back_populates="technical_specs")
 
 class HydrologyRecord(Base, TimestampedMixin):
@@ -230,6 +265,8 @@ class RCODEvent(Base, TimestampedMixin):
 
     reason_for_revision = Column(Text)
     contract_amendment_reference = Column(String(255))
+    delay_reason_code = Column(String(40))  # geological_surprise, land_acquisition, ... (option list delay_reason)
+    delay_attributable_to = Column(String(40))  # epc_contractor, developer, lender, government, external_force_majeure
 
     # Data provenance
     data_provenance = Column(String(50), default='MANUAL_ENTRY')

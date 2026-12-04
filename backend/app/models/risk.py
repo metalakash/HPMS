@@ -74,11 +74,13 @@ class InsurancePolicy(Base, TimestampedMixin):
 
     policy_number = Column(String(100), nullable=False, unique=True)
     insurer = Column(String(255), nullable=False)
-    policy_type = Column(String(50), nullable=False)  # CAR, operational_all_risk, third_party, business_interruption
+    # CAR, EAR, operational_all_risk, business_interruption, marine_transit, fire_allied, machinery_breakdown, third_party
+    policy_type = Column(String(50), nullable=False)
     sum_insured_npr = Column(Numeric(18, 2))
     premium_npr = Column(Numeric(18, 2))
+    collateral_item_id = Column(UUID(as_uuid=True), ForeignKey('collateral_items.id', ondelete='SET NULL'))  # the asset covered
 
-    valid_from_ad = Column(Date, nullable=False)
+    valid_from_ad = Column(Date)
     valid_from_bs = Column(String(10))
     valid_to_ad = Column(Date, nullable=False)
     valid_to_bs = Column(String(10))
@@ -100,9 +102,12 @@ class ProjectPermit(Base, TimestampedMixin):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'), nullable=False, index=True)
 
-    permit_type = Column(String(50), nullable=False)  # EIA_APPROVAL, FOREST_CLEARANCE, CONSTRUCTION_LICENSE, GENERATION_LICENSE
-    permit_number = Column(String(100), nullable=False)
+    # EIA_APPROVAL, FOREST_CLEARANCE, CONSTRUCTION_LICENSE, GENERATION_LICENSE, SURVEY_LICENSE, POLLUTION_CONTROL,
+    # WATER_USE_RIGHT, LOCAL_LEVEL_RECOMMENDATION
+    permit_type = Column(String(50), nullable=False)
+    permit_number = Column(String(100))  # none while the clearance is pending
     issuing_authority = Column(String(255))
+    clearance_status = Column(String(30))  # obtained, pending, not_required, under_review, not_yet_applied, approved_eia, approved_iee
 
     valid_from_ad = Column(Date)
     valid_to_ad = Column(Date, index=True)

@@ -28,6 +28,11 @@ from .risk import (
     Milestone, RiskRegisterEntry, InsurancePolicy, ProjectPermit,
     EsiaMonitoringRecord, CommunityEngagement,
 )
+from .field_registry import FieldDefinition, OptionListEntry, FieldProvenance
+from .profile import (
+    Borrower, ProjectParty, ProjectCostEstimate, ProjectProgressReport, CollateralItem,
+    LoanQuarterActual, ReportingPeriodLock, ProjectAttribute,
+)
 
 __all__ = [
     "Base",
@@ -98,4 +103,16 @@ __all__ = [
     "CovenantHistory",
     "FinancialPeriod",
     "CovenantTerms",
+    # Field registry and project profile
+    "FieldDefinition",
+    "OptionListEntry",
+    "FieldProvenance",
+    "Borrower",
+    "ProjectParty",
+    "ProjectCostEstimate",
+    "ProjectProgressReport",
+    "CollateralItem",
+    "LoanQuarterActual",
+    "ReportingPeriodLock",
+    "ProjectAttribute",
 ]

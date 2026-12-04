@@ -1,0 +1,151 @@
+field_key,module,section,display_order,label_en,input_type,unit,decimals,min_value,max_value,pattern,scale,option_list,option_parent_field,provider,source,storage,repeating_group,condition,required,notes
+profile_cif_display,profile,banner,10,Customer CIF Number,text,,,,,,1,,,bank,manual,screen,,,,Drives the CBS fetch
+cif_number,profile,1,10,CIF Number,text,,,,,,1,,,bank,cbs,borrower.cif,,,accept,Auto-filled on fetch
+company_name,profile,1,20,Company Name,text,,,,,,1,,,bank,cbs,borrower.company_name,,,accept,Only required field enforced on submit
+registration_entity,profile,1,30,Registration Entity,radio,,,,,,1,registration_entity,,developer,manual,borrower.registration_entity,,,accept,
+registration_number,profile,1,40,Registration Number,text,,,,,,1,,,bank,cbs,borrower.registration_number,,,accept,
+date_of_incorporation,profile,1,50,Date of Incorporation,date,,,,,,1,,,bank,cbs,borrower.incorporated_ad,,,,
+pan_vat_number,profile,1,60,PAN / VAT Number,text,,,,,\d{9},1,,,bank,cbs,borrower.pan_vat_number,,,accept,9-digit PAN
+pan_vat_registration_date,profile,1,70,PAN/VAT Registration Date,date,,,,,,1,,,bank,cbs,borrower.pan_vat_registered_ad,,,,
+registered_office_address,profile,1,80,Registered Office Address,text,,,,,,1,,,developer,manual,borrower.registered_office_address,,,accept,Street municipality district
+project_office_address,profile,1,90,Project Office / Site Address,text,,,,,,1,,,developer,manual,attr,,,,
+contact_person_name,profile,1,100,Contact Person Name,text,,,,,,1,,,developer,manual,borrower.contact_person_name,,,accept,
+contact_person_designation,profile,1,110,Contact Person Designation,text,,,,,,1,,,developer,manual,borrower.contact_person_designation,,,,
+email_address,profile,1,120,Email Address,email,,,,,,1,,,developer,manual,borrower.contact_email,,,accept,
+contact_number,profile,1,130,Contact Number,tel,,,,,"\+?[0-9][0-9 -]{5,19}",1,,,developer,manual,borrower.contact_phone,,,accept,Format +977-
+province,profile,2,10,Province,select,,,,,,1,province,,developer,manual,project.province,,,accept,
+district,profile,2,20,District,select,,,,,,1,district,province,developer,manual,project.district,,,accept,Cascading list
+local_level,profile,2,30,Local Level (Municipality / Rural Municipality),select,,,,,,1,local_level,district,developer,manual,project.local_level,,,,Cascading list
+ward_no,profile,2,40,Ward No.,number,,0,1,40,,1,,,developer,manual,project.ward_no,,,,
+tole_street,profile,2,50,Tole / Street Name,text,,,,,,1,,,developer,manual,project.tole,,,,
+elevation_masl,profile,2,60,Elevation Headwork / Powerhouse (masl),text,masl,,,,,1,,,consultant,manual,attr,,,,
+longitude_e,profile,2,70,Longitude (degrees E),number,°E,4,80,89,,1,,,consultant,manual,project.longitude,,,,Four decimal places
+latitude_n,profile,2,80,Latitude (degrees N),number,°N,4,26,31,,1,,,consultant,manual,project.latitude,,,,Four decimal places
+road_accessibility,profile,2,90,Accessibility Road Distance and All Season Road Status,text,,,,,,1,,,consultant,manual,attr,,,,
+project_name,profile,3,10,Project Name,text,,,,,,1,,,developer,manual,project.name_en,,,accept,
+project_type,profile,3,20,Project Type,select,,,,,,1,project_type,,consultant,manual,specs.plant_type,,,accept,
+installed_capacity_mw,profile,3,30,Installed Capacity (MW),number,MW,2,0,,,1,,,consultant,manual,project.installed_capacity_mw,,,accept,
+design_discharge_m3s,profile,3,40,Design Discharge (m3/s),number,m3/s,2,0,,,1,,,consultant,manual,specs.design_discharge_cumecs,,,,
+power_density_w_m2,profile,3,50,Power Density (W/m2),number,W/m2,2,,,,1,,,calculated,auto,calc:power_density,,,,Formula: Installed MW x 1000000 / Design Discharge. Read only
+design_energy_gwh,profile,3,60,Design Energy (GWh/year),number,GWh/year,2,0,,,1,,,consultant,manual,specs.design_energy_gwh,,,,
+estimated_annual_energy_gwh,profile,3,70,Estimated Annual Energy Generation (GWh/year),number,GWh/year,2,0,,,1,,,consultant,manual,specs.estimated_energy_gwh,,,,
+gross_head_m,profile,3,80,Gross Head (m),number,m,2,0,,,1,,,consultant,manual,specs.gross_head_m,,,,
+net_head_m,profile,3,90,Net Head (m),number,m,2,0,,,1,,,consultant,manual,specs.design_head_m,,,,
+turbine_type,profile,3,100,Turbine Type,select,,,,,,1,turbine_type,,consultant,manual,specs.turbine_type,,,accept,
+river_water_source,profile,3,110,River / Water Source Name,text,,,,,,1,,,consultant,manual,specs.river_name,,,accept,
+watershed_basin,profile,3,120,Watershed / River Basin Name,text,,,,,,1,,,consultant,manual,specs.river_basin,,,,
+number_of_units,profile,3,130,Number of Generating Units,number,,0,0,,,1,,,consultant,manual,specs.unit_count,,,,
+transmission_voltage_kv,profile,3,140,Transmission Line Voltage (kV),number,kV,2,0,,,1,,,consultant,manual,specs.transmission_voltage_kv,,,,
+substation_capacity_mva,profile,3,150,Substation Capacity (MVA),number,MVA,2,0,,,1,,,consultant,manual,specs.substation_capacity_mva,,,,
+nea_interconnection_point,profile,3,160,Point of Interconnection with NEA Grid,text,,,,,,1,,,consultant,manual,specs.interconnection_point,,,,
+conveyance_type,profile,3,170,Conveyance System Type,radio,,,,,,1,conveyance_type,,consultant,manual,specs.conveyance_type,,,accept,
+headrace_tunnel_length_m,profile,3,180,Headrace Tunnel Length (m),number,m,2,0,,,1,,,consultant,manual,specs.headrace_tunnel_length_m,,"{""field"": ""conveyance_type"", ""in"": [""underground_tunnel"", ""combined""]}",,
+headrace_tunnel_diameter_m,profile,3,190,Headrace Tunnel Diameter (m),number,m,2,0,,,1,,,consultant,manual,specs.headrace_tunnel_diameter_m,,"{""field"": ""conveyance_type"", ""in"": [""underground_tunnel"", ""combined""]}",,
+penstock_length_m,profile,3,200,Penstock Length (m),number,m,2,0,,,1,,,consultant,manual,specs.penstock_length_m,,"{""field"": ""conveyance_type"", ""in"": [""surface_penstock"", ""combined""]}",,
+penstock_diameter_m,profile,3,210,Penstock Diameter (m),number,m,2,0,,,1,,,consultant,manual,specs.penstock_diameter_m,,"{""field"": ""conveyance_type"", ""in"": [""surface_penstock"", ""combined""]}",,
+penstock_material,profile,3,220,Penstock Material,select,,,,,,1,penstock_material,,consultant,manual,specs.penstock_material,,"{""field"": ""conveyance_type"", ""in"": [""surface_penstock"", ""combined""]}",,
+underground_powerhouse,profile,3,230,Underground Powerhouse,toggle,,,,,,1,,,consultant,manual,specs.underground_powerhouse,,,,Powerhouse is underground or in a cavern
+surge_shaft_present,profile,3,240,Surge Shaft / Surge Tank Present,toggle,,,,,,1,,,consultant,manual,specs.surge_shaft_present,,,,
+surge_shaft_height_m,profile,3,250,Surge Shaft Height (m),number,m,2,0,,,1,,,consultant,manual,specs.surge_shaft_height_m,,"{""field"": ""surge_shaft_present"", ""equals"": true}",,
+tailrace_tunnel_length_m,profile,3,260,Tailrace Tunnel Length (m),number,m,2,0,,,1,,,consultant,manual,specs.tailrace_tunnel_length_m,,,,
+access_tunnel_length_m,profile,3,270,Access Tunnel Length (m),number,m,2,0,,,1,,,consultant,manual,specs.access_tunnel_length_m,,,,
+survey_license_number,profile,4,10,Survey License Number,text,,,,,,1,,,developer,manual,permit:SURVEY_LICENSE.permit_number,,,,
+survey_license_issue_date,profile,4,20,Survey License Issue Date,date,,,,,,1,,,developer,manual,permit:SURVEY_LICENSE.valid_from_ad,,,,
+survey_license_expiry_date,profile,4,30,Survey License Expiry Date,date,,,,,,1,,,developer,manual,permit:SURVEY_LICENSE.valid_to_ad,,,,
+generation_license_number,profile,4,40,Generation License Number,text,,,,,,1,,,developer,manual,permit:GENERATION_LICENSE.permit_number,,,accept,
+generation_license_issue_date,profile,4,50,Generation License Issue Date,date,,,,,,1,,,developer,manual,permit:GENERATION_LICENSE.valid_from_ad,,,,
+generation_license_expiry_date,profile,4,60,Generation License Expiry Date,date,,,,,,1,,,developer,manual,permit:GENERATION_LICENSE.valid_to_ad,,,accept,
+issuing_authority,profile,4,70,Issuing Authority,select,,,,,,1,issuing_authority,,developer,manual,permit:GENERATION_LICENSE.issuing_authority,,,,
+iee_eia_status,profile,4,80,IEE / EIA Approval Status,select,,,,,,1,iee_eia_status,,consultant,manual,permit:EIA_APPROVAL.clearance_status,,,accept,
+iee_eia_approval_date,profile,4,90,IEE / EIA Approval Date,date,,,,,,1,,,consultant,manual,permit:EIA_APPROVAL.valid_from_ad,,,,
+pollution_control_certificate,profile,4,100,Pollution Control Certificate,select,,,,,,1,clearance_status,,developer,manual,permit:POLLUTION_CONTROL.clearance_status,,,,
+pollution_control_date,profile,4,110,Pollution Control Certificate Date,date,,,,,,1,,,developer,manual,permit:POLLUTION_CONTROL.valid_from_ad,,,,
+forest_land_use_approval,profile,4,120,Forest Land Use Approval,select,,,,,,1,clearance_status,,developer,manual,permit:FOREST_CLEARANCE.clearance_status,,,,
+water_use_right_clearance,profile,4,130,Water Use Right / Riparian Right Clearance,select,,,,,,1,clearance_status,,developer,manual,permit:WATER_USE_RIGHT.clearance_status,,,,
+local_level_recommendation,profile,4,140,Local Level Recommendation Letter,select,,,,,,1,clearance_status,,developer,manual,permit:LOCAL_LEVEL_RECOMMENDATION.clearance_status,,,,
+ppa_offtaker,profile,4,150,Off-taker,select,,,,,,1,ppa_offtaker,,developer,manual,ppa.purchaser,,,accept,
+ppa_status,profile,4,160,PPA Status,select,,,,,,1,ppa_status,,developer,manual,ppa.status,,,accept,
+ppa_signing_date,profile,4,170,PPA Signing Date,date,,,,,,1,,,developer,manual,ppa.signed_ad,,"{""field"": ""ppa_status"", ""in"": [""active""]}",,
+ppa_duration_years,profile,4,180,PPA Duration (Years),number,years,0,0,,,1,,,developer,manual,ppa.term_years,,"{""field"": ""ppa_status"", ""in"": [""active""]}",,
+ppa_tariff_wet_npr_kwh,profile,4,190,PPA Tariff Wet Season (NPR/kWh),number,NPR/kWh,4,0,,,1,,,developer,manual,ppa.tariff_wet_npr_kwh,,"{""field"": ""ppa_status"", ""in"": [""active""]}",,
+ppa_tariff_dry_npr_kwh,profile,4,200,PPA Tariff Dry Season (NPR/kWh),number,NPR/kWh,4,0,,,1,,,developer,manual,ppa.tariff_dry_npr_kwh,,"{""field"": ""ppa_status"", ""in"": [""active""]}",,
+env_social_risk_rating,profile,5,10,Environmental and Social Risk Rating,radio,,,,,,1,env_social_risk_rating,,consultant,manual,project.es_risk_rating,,,,
+external_rating,profile,5,20,External Rating,text,,,,,,1,,,bank,cbs,borrower.external_rating,,,,
+nrb_loan_classification,profile,5,30,NRB Loan Classification,select,,,,,,1,nrb_loan_classification,,bank,cbs,loans.worst:nrb_classification,,,,
+last_kyc_update_date,profile,5,40,Last KYC Update Date,date,,,,,,1,,,bank,manual,borrower.last_kyc_update_ad,,,,
+project_stage,profile,6,10,Current Project Stage,radio,,,,,,1,project_stage,,developer,manual,project.pipeline_status,,,accept,
+financial_closure_date,profile,6,20,Financial Closure Date,date,,,,,,1,,,bank,manual,project.financial_closure_ad,,,,
+construction_start_date,profile,6,30,Construction Start Date,date,,,,,,1,,,developer,manual,project.construction_start_ad,,,,
+rcod,profile,6,40,Required COD (RCOD),date,RCOD,,,,,1,,,bank,manual,project.current_approved_cod_ad,,,accept,As per loan agreement
+acod,profile,6,50,Commercial Operation Date (Actual),date,Actual,,,,,1,,,developer,manual,project.actual_cod_ad,,,,
+total_delay_months,profile,6,60,Total Delay (Months),number,months,0,,,,1,,,calculated,auto,calc:total_delay_months,,,,Formula: Months from RCOD to ACOD floored at 0.
+construction_progress_pct,profile,6,70,Construction Progress (%),number,%,2,0,100,,1,,,consultant,manual,progress.physical_progress_pct,,,,Range 0 to 100
+delay_reason,profile,6,80,Reason for Delay,select,,,,,,1,delay_reason,,consultant,manual,rcod.delay_reason_code,,,,
+delay_attributable_to,profile,6,90,Delay Attributable To,select,,,,,,1,delay_attributable_to,,consultant,manual,rcod.delay_attributable_to,,,,
+epc_contractor_name,profile,6,100,EPC Contractor Name,text,,,,,,1,,,developer,manual,party:EPC_CONTRACTOR.name,,,,
+om_contractor_name,profile,6,110,O&M Contractor Name,text,,,,,,1,,,developer,manual,party:OM_CONTRACTOR.name,,,,
+independent_engineer,profile,6,120,Independent Engineer (Lender's),text,Lender's,,,,,1,,,bank,manual,party:INDEPENDENT_ENGINEER.name,,,,
+environmental_consultant,profile,6,130,Environmental Consultant,text,,,,,,1,,,developer,manual,party:ENVIRONMENTAL_CONSULTANT.name,,,,
+original_project_cost_npr_mn,profile,7,10,Total Project Cost Original DPR (NPR Million),number,NPR Mn,2,0,,,1000000,,,consultant,manual,cost:original_dpr.total_cost_npr,,,accept,
+revised_project_cost_npr_mn,profile,7,20,Revised Project Cost After Overrun (NPR Million),number,NPR Mn,2,0,,,1000000,,,developer,manual,cost:revised.total_cost_npr,,,,
+cost_overrun_reason,profile,7,30,Reason for Cost Overrun,select,,,,,,1,cost_overrun_reason,,developer,manual,cost:revised.reason_code,,,,
+cost_overrun_amount_npr_mn,profile,7,40,Cost Overrun Amount (NPR Million),number,NPR Mn,2,,,,1,,,calculated,auto,calc:cost_overrun_amount,,,,Formula: Revised minus Original.
+cost_overrun_pct,profile,7,50,Cost Overrun (%),number,%,2,,,,1,,,calculated,auto,calc:cost_overrun_pct,,,,Formula: (Revised minus Original) / Original x 100.
+cost_per_mw_npr_mn,profile,7,60,Cost Per MW (NPR Million/MW),number,NPR Mn/MW,2,,,,1,,,calculated,auto,calc:cost_per_mw,,,,Formula: Revised / Installed MW.
+total_debt_npr_mn,profile,7,70,Total Debt (NPR Million),number,NPR Mn,2,0,,,1000000,,,bank,cbs,cost:current.debt_npr,,,,
+total_equity_npr_mn,profile,7,80,Total Equity (NPR Million),number,NPR Mn,2,0,,,1000000,,,developer,manual,cost:current.equity_npr,,,,
+debt_equity_ratio,profile,7,90,Debt : Equity Ratio,text,,,,,,1,,,calculated,auto,calc:debt_equity_ratio,,,,Formula: Debt / (Debt + Equity) x 100 : Equity / (Debt + Equity) x 100.
+lead_bank,profile,7,100,Lead Bank / Arranger,select,,,,,,1,institution,,bank,manual,consortium.lead_bank_name,,,accept,
+member_banks,profile,7,110,Member Banks / Co-lenders,multi_select,,,,,,1,institution,,bank,manual,consortium.member_names,,,,Multiple selection allowed
+loan_limit_sanctioned_npr,profile,7,120,Loan Limit / Sanctioned Amount (NPR),number,NPR,2,0,,,1,,,bank,cbs,loans.sum:sanctioned_amount,,,,
+loan_disbursed_date,profile,7,130,Loan Disbursed Date,date,,,,,,1,,,bank,cbs,loans.min:first_disbursed_ad,,,,
+loan_outstanding_npr,profile,7,140,Loan Outstanding (NPR),number,NPR,2,0,,,1,,,bank,cbs,loans.sum:outstanding_principal,,,,
+interest_rate_text,profile,7,150,Interest Rate (Base + Spread %),text,,,,,,1,,,bank,cbs,loans.rate_text:interest_rate_pct,,,,
+loan_tenor_years,profile,7,160,Loan Tenor (Years),number,years,0,0,,,1,,,bank,cbs,loans.max_years:tenor_months,,,,
+moratorium_months,profile,7,170,Moratorium Period (Months),number,months,0,0,,,1,,,bank,cbs,loans.max:moratorium_months,,,,
+shareholder_name,profile,8,10,Shareholder Name,text,,,,,,1,,,developer,manual,group:shareholders.entity_name,shareholders,,row,Repeating row
+shareholder_role,profile,8,20,Position / Role,select,,,,,,1,shareholder_role,,developer,manual,group:shareholders.entity_type,shareholders,,,Repeating row
+shareholding_pct,profile,8,30,Shareholding (%),number,%,2,0,100,,1,,,developer,manual,group:shareholders.share_pct,shareholders,,row,Repeating row
+shareholding_total_pct,profile,8,40,Shareholding Total (%),number,%,2,,,,1,,,calculated,auto,calc:shareholding_total,,,,Formula: Sum of shareholding rows. Should equal 100
+ipo_public_pct,profile,8,50,Public Shareholding IPO (%),number,%,2,0,100,,1,,,developer,manual,attr,,,,
+promoter_pct,profile,8,60,Promoter Shareholding (%),number,%,2,0,100,,1,,,developer,manual,attr,,,,
+government_stake_pct,profile,8,70,Government / Public Entity Stake (%),number,%,2,0,100,,1,,,developer,manual,attr,,,,
+foreign_equity_partner,profile,8,80,Foreign Equity Partner,text,,,,,,1,,,developer,manual,attr,,,,Name and country
+ceo_md_name,profile,8,90,CEO / Managing Director,text,,,,,,1,,,developer,manual,party:CEO_MD.name,,,,
+cfo_name_contact,profile,8,100,CFO Name and Contact,text,,,,,,1,,,developer,manual,party:CFO.name,,,,
+collateral_type,profile,9,10,Collateral Type,select,,,,,,1,collateral_type,,bank,manual,group:collateral.collateral_type,collateral,,row,Repeating row
+collateral_description,profile,9,20,Description / Details,text,,,,,,1,,,bank,manual,group:collateral.description,collateral,,,Repeating row
+collateral_value_npr_mn,profile,9,30,Collateral Value (NPR Mn),number,NPR Mn,2,0,,,1000000,,,consultant,manual,group:collateral.value_npr,collateral,,,Repeating row - valuer assessment
+collateral_valuation_date,profile,9,40,Last Valuation / Inspection Date,date,,,,,,1,,,consultant,manual,group:collateral.valued_ad,collateral,,,Repeating row
+collateral_ltv_pct,profile,9,50,LTV Ratio (%),number,%,2,,,,1,,,calculated,auto,calc:collateral_ltv,,,,Formula: Outstanding debt / collateral value x 100. Repeating row
+collateral_total_npr_mn,profile,9,60,Total Collateral Value (NPR Mn),number,NPR Mn,2,,,,1,,,calculated,auto,calc:collateral_total,,,,Formula: Sum of collateral values.
+insurance_coverage_type,profile,9,70,Insurance Coverage Type,select,,,,,,1,insurance_coverage_type,,developer,manual,group:insurance.policy_type,insurance,,row,Repeating row
+insurance_collateral_ref,profile,9,80,Collateral / Asset Covered,select,,,,,,1,,,developer,manual,group:insurance.collateral_item_id,insurance,,,Repeating row
+insurer_name,profile,9,90,Insurer / Company,text,,,,,,1,,,developer,manual,group:insurance.insurer,insurance,,row,Repeating row
+policy_number,profile,9,100,Policy Number,text,,,,,,1,,,developer,manual,group:insurance.policy_number,insurance,,row,Repeating row
+sum_insured_npr_mn,profile,9,110,Sum Insured (NPR Mn),number,NPR Mn,2,0,,,1000000,,,developer,manual,group:insurance.sum_insured_npr,insurance,,,Repeating row
+policy_expiry_date,profile,9,120,Policy Expiry Date,date,,,,,,1,,,developer,manual,group:insurance.valid_to_ad,insurance,,row,Repeating row
+fy_bs,quarterly,controls,10,Financial Year (B.S.),select,B.S.,,,,,1,,,bank,manual,screen,,,,
+active_quarter,quarterly,controls,20,Active Quarter,select,,,,,,1,,,bank,manual,screen,,,,Scrolls to quarter card
+new_quarter_end_month,quarterly,controls,30,Quarter End Month,select,,,,,,1,new_quarter_end_month,,bank,manual,screen,,,,Add Quarter dialog
+new_quarter_fy,quarterly,controls,40,Fiscal Year (B.S.) for new quarter,number,,0,2070,2100,,1,,,bank,manual,screen,,,,Add Quarter dialog
+new_fy_year,quarterly,controls,50,Financial Year (B.S.) to add,number,,0,2070,2110,,1,,,bank,manual,screen,,,,Add FY dialog
+remove_quarter_select,quarterly,controls,60,Select Quarter to Remove,select,,,,,,1,,,bank,manual,screen,,,,Deletes all data for that quarter
+lock_quarter,quarterly,controls,70,Lock Quarter,toggle,,,,,,1,,,bank,manual,screen,,,,Freezes quarter inputs
+loan_limit_original_npr,quarterly,quarter,10,Loan Limit Original Sanction (NPR),number,NPR,2,0,,,1,,,bank,cbs,loans.sum:sanctioned_amount,,,accept,Base limit
+prior_disbursement_npr,quarterly,quarter,20,Prior Disbursements before tracking (NPR),number,NPR,2,0,,,1,,,bank,manual,quarter.prior_disbursement,,"{""quarter"": ""first""}",,Default 0
+additional_sanction_npr,quarterly,quarter,30,Additional Sanction this Quarter (NPR),number,NPR,2,0,,,1,,,bank,cbs,quarter.additional_sanction,,,,Default 0
+opening_outstanding_npr,quarterly,quarter,40,Principal Outstanding Opening (NPR),number,NPR,2,0,,,1,,,bank,cbs,quarter.opening_outstanding,,,accept,Carry copies previous closing
+disbursement_npr,quarterly,quarter,50,Disbursement made this Quarter (NPR),number,NPR,2,0,,,1,,,bank,cbs,quarter.disbursement,,,accept,
+repayment_npr,quarterly,quarter,60,Repayment made this Quarter (NPR),number,NPR,2,0,,,1,,,bank,cbs,quarter.repayment,,,accept,
+closing_outstanding_npr,quarterly,quarter,70,Principal Outstanding Closing (NPR),number,NPR,2,,,,1,,,calculated,auto,calc:closing_outstanding,,,,Formula: Opening + Disbursement - Repayment. Read only
+total_limit_npr,quarterly,quarter,80,Total Limit (NPR),number,NPR,2,,,,1,,,calculated,auto,calc:total_limit,,,,Formula: Base limit + sum of additional sanctions up to this quarter. Read only
+disbursed_to_date_npr,quarterly,quarter,90,Disbursed to Date (NPR),number,NPR,2,,,,1,,,calculated,auto,calc:disbursed_to_date,,,,Formula: Prior disbursements + sum of disbursements up to this quarter. Read only
+remaining_disbursement_npr,quarterly,quarter,100,Remaining Disbursement (NPR),number,NPR,2,,,,1,,,calculated,auto,calc:remaining_disbursement,,,,Formula: Total Limit - Disbursed to Date. Blank if negative
+limit_utilisation_pct,quarterly,quarter,110,Limit Utilisation (%),number,%,2,,,,1,,,calculated,auto,calc:limit_utilisation,,,,Formula: Closing Outstanding / Total Limit x 100.
+repayment_pct_of_opening,quarterly,quarter,120,Repayment as % of Opening Outstanding,number,,2,,,,1,,,calculated,auto,calc:repayment_pct_of_opening,,,,Formula: Repayment / Opening x 100.
+portfolio_loan_limit_npr,quarterly,summary,10,Portfolio Loan Limit (NPR),number,NPR,2,,,,1,,,calculated,auto,calc:portfolio_loan_limit,,,,Formula: Total limit as of latest quarter.
+portfolio_latest_outstanding_npr,quarterly,summary,20,Latest Outstanding (NPR),number,NPR,2,,,,1,,,calculated,auto,calc:portfolio_latest_outstanding,,,,Formula: Closing outstanding of latest quarter.
+portfolio_remaining_disbursement_npr,quarterly,summary,30,Remaining Disbursement (NPR),number,NPR,2,,,,1,,,calculated,auto,calc:portfolio_remaining_disbursement,,,,Formula: Total limit - disbursed to date as of latest quarter.
+portfolio_total_repaid_npr,quarterly,summary,40,Total Repaid to Date (NPR),number,NPR,2,,,,1,,,calculated,auto,calc:portfolio_total_repaid,,,,Formula: Disbursed to date - latest outstanding.
+portfolio_limit_utilisation_pct,quarterly,summary,50,Portfolio Limit Utilisation (%),number,%,2,,,,1,,,calculated,auto,calc:portfolio_limit_utilisation,,,,Formula: Latest outstanding / total limit x 100.

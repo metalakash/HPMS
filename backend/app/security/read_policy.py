@@ -30,6 +30,9 @@ _CONFIDENTIAL = (
     "depreciation_npr", "security_value_npr", "debt_service_npr", "interest_npr",
     # Budget against cost
     "budgeted_amount", "actual_amount", "variance_amount", "variance_pct",
+    # Project profile: the bank's facility and its security (field keys of the field registry)
+    "loan_limit_sanctioned_npr", "loan_outstanding_npr", "interest_rate_text", "nrb_loan_classification",
+    "loan_limit_original_npr", "collateral_value_npr_mn", "collateral_ltv_pct", "collateral_total_npr_mn",
 )
 
 # Responses whose keys name fields without carrying their values (the translations of screen labels)

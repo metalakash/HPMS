@@ -37,6 +37,9 @@ their own change and the two checks of a two-step rule come from different peopl
 | `APPROVAL_RULE` | Approval rules | 2 | approver, admin | admin |
 | `EXCHANGE_RATE` | Exchange rates | 2 | approver, admin | approver, admin |
 | `BANK_IMPORT` | Bank workbook import | 2 | approver, admin | admin |
+| `PROFILE` | Project profile values | 2 | approver, admin | approver, admin |
+| `FIELD_DEFINITION` | Profile fields | 2 | approver, admin | admin |
+| `FIELD_OPTION` | Choices in profile lists | 2 | approver, admin | admin |
 
 ## 3. Who may propose each change
 
@@ -49,7 +52,10 @@ their own change and the two checks of a two-step rule come from different peopl
 | `BANK_IMPORT` | admin | bank-wide |
 | `BUDGET_LINE` | admin, maker | a project the proposer may update |
 | `EXCHANGE_RATE` | admin, maker | bank-wide |
+| `FIELD_DEFINITION` | admin | bank-wide |
+| `FIELD_OPTION` | admin | bank-wide |
 | `LOAN_PROJECTION` | admin, maker | a project the proposer may update |
+| `PROFILE` | admin, maker | a project the proposer may update |
 | `SETTING` | admin | bank-wide |
 
 ## 4. Field-level rights
@@ -124,6 +130,9 @@ A withheld field is `null` in every JSON response, and `X-Fields-Withheld` names
 | `actual_amount` | admin, approver, auditor, maker |
 | `budgeted_amount` | admin, approver, auditor, maker |
 | `closing_outstanding` | admin, approver, auditor, maker |
+| `collateral_ltv_pct` | admin, approver, auditor, maker |
+| `collateral_total_npr_mn` | admin, approver, auditor, maker |
+| `collateral_value_npr_mn` | admin, approver, auditor, maker |
 | `current_rate_pct` | admin, approver, auditor, maker |
 | `current_rate_percent` | admin, approver, auditor, maker |
 | `debt_service_npr` | admin, approver, auditor, maker |
@@ -134,7 +143,12 @@ A withheld field is `null` in every JSON response, and `X-Fields-Withheld` names
 | `icr` | admin, approver, auditor, maker |
 | `interest_npr` | admin, approver, auditor, maker |
 | `interest_rate_pct` | admin, approver, auditor, maker |
+| `interest_rate_text` | admin, approver, auditor, maker |
+| `loan_limit_original_npr` | admin, approver, auditor, maker |
+| `loan_limit_sanctioned_npr` | admin, approver, auditor, maker |
+| `loan_outstanding_npr` | admin, approver, auditor, maker |
 | `ltv` | admin, approver, auditor, maker |
+| `nrb_loan_classification` | admin, approver, auditor, maker |
 | `opening_outstanding` | admin, approver, auditor, maker |
 | `operating_expenses_npr` | admin, approver, auditor, maker |
 | `outstanding_interest` | admin, approver, auditor, maker |

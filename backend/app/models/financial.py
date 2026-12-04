@@ -39,6 +39,12 @@ class LoanAccount(Base, TimestampedMixin):
     fx_rate_asof_ad = Column(Date)
     
     interest_rate_pct = Column(Numeric(7, 4))
+    base_rate_pct = Column(Numeric(7, 4))
+    spread_pct = Column(Numeric(7, 4))
+    nrb_classification = Column(String(20))  # pass, watchlist, substandard, doubtful, loss
+    first_disbursed_ad = Column(Date)
+    tenor_months = Column(Integer)
+    moratorium_months = Column(Integer)
     moratorium_end_ad = Column(Date)
     moratorium_end_bs = Column(String(10))
     maturity_ad = Column(Date)

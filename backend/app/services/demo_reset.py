@@ -1,6 +1,7 @@
 """Put a demo instance back to the synthetic test portfolio, from the Admin screen.
 
-This is the same data as running seed_realistic_data, seed_test_workflows, seed_demo_documents and seed_demo_budgets.
+This is the same data as running seed_realistic_data, seed_test_workflows, seed_demo_documents, seed_demo_budgets
+and seed_demo_profiles.
 seed_realistic_data clears every record linked to a project first (clear_project_records below), so what a
 demo audience added since (insurance, contacts, documents and the like) goes too. The reset also puts settings
 and approval rules back to their defaults. Users and the audit log are kept: the reset itself is audited.
@@ -74,7 +75,10 @@ async def clear_project_records(db: AsyncSession) -> None:
 
 async def reset_demo_data(db: AsyncSession, today: Optional[date] = None) -> Dict[str, Any]:
     """Replace the portfolio with the synthetic one. The caller audits and commits."""
-    from backend.scripts import seed_demo_budgets, seed_demo_documents, seed_realistic_data, seed_test_workflows
+    from backend.scripts import (
+        seed_demo_budgets, seed_demo_documents, seed_demo_profiles, seed_field_registry, seed_realistic_data,
+        seed_test_workflows,
+    )
 
     if not reset_enabled():
         raise DemoResetRefused("Resetting demo data is not enabled on this instance")
@@ -89,6 +93,9 @@ async def reset_demo_data(db: AsyncSession, today: Optional[date] = None) -> Dic
     requests = await seed_test_workflows.seed(db)
     documents = await seed_demo_documents.seed(db)
     budget_lines = await seed_demo_budgets.seed(db)
+    await seed_field_registry.install(db)
+    profiles = await seed_demo_profiles.seed(db)
     return {"projects": projects, "change_requests": len(requests), "documents": documents,
             "budget_lines": budget_lines,
+            "profiles": profiles,
             "duration_seconds": round(time.monotonic() - started, 1)}

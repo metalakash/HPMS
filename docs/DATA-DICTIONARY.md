@@ -2,11 +2,12 @@
 
 > Generated from the SQLAlchemy models by `backend/scripts/generate_data_dictionary.py`. Do not edit by hand; run `python -m backend.scripts.generate_data_dictionary` and commit the result.
 
-**83 tables and views, 1188 columns.** Dates are stored as AD `DATE` columns with a paired `*_bs` text column (`YYYY-MM-DD` Bikram Sambat) where the business needs both calendars. Descriptions come from the model docstrings.
+**94 tables and views, 1401 columns.** Dates are stored as AD `DATE` columns with a paired `*_bs` text column (`YYYY-MM-DD` Bikram Sambat) where the business needs both calendars. Descriptions come from the model docstrings.
 
 ## Contents
 
 - **Projects**: `hydrology_records`, `land_records`, `project_capacity_history`, `project_technical_specs`, `projects`, `rcod_events`, `water_licenses`
+- **Project profile: borrower, parties, cost, progress, collateral, quarterly actuals**: `borrowers`, `collateral_items`, `loan_quarter_actuals`, `project_attributes`, `project_cost_estimates`, `project_parties`, `project_progress_reports`, `reporting_period_locks`
 - **Loans and financing**: `budget_lines`, `cbs_sync_logs`, `disbursement_tranches`, `energy_bonds`, `energy_financing_quarters`, `exchange_rates`, `loan_account_rate_history`, `loan_accounts`, `loan_exposure_sync_history`, `loan_exposure_sync_schedules`, `loan_projection_quarters`, `new_loan_disbursement_quarters`, `new_loan_limits`, `repayments`
 - **Consortium**: `consortium_facilities`, `consortium_members`
 - **Operations: PPA, hydrology, land, ESG, maintenance, covenants**: `board_of_directors`, `covenant_history`, `covenant_terms`, `eia_mitigation_checklist`, `energy_generation_data`, `esg_metrics`, `hydrology_detailed`, `land_acquisition_tracking`, `maintenance_logs`, `maintenance_schedules`, `nea_ppa_rates`, `plant_performance`, `ppa_agreements`, `project_financial_periods`, `shareholding_hierarchy`, `tariff_structures`
@@ -17,6 +18,7 @@
 - **Users and access**: `login_attempts`, `project_owner`, `revoked_tokens`, `user`, `user_role_assignment`
 - **Multi-factor authentication**: `backup_code`, `sms_verification`, `totp_verification`, `trusted_device`, `user_mfa`
 - **Workflow and approvals**: `app_parameters`, `approval_requests`, `approval_steps`, `permissions`, `role_permissions`, `roles`, `workflow_definitions`
+- **Field registry and value provenance**: `field_definitions`, `field_provenance`, `option_lists`
 - **Audit trail**: `audit_log_reads`, `audit_logs`, `audit_retention_checkpoints`
 - **Documents**: `document_approval_requests`, `document_blobs`, `document_versions`, `documents`
 - **Import / ETL**: `airflow_loan_dag_runs`, `loan_data_provenance`, `loan_reconciliation_log`
@@ -103,6 +105,26 @@ Technical specifications for a project.
 | `plant_type` | VARCHAR(100) | yes |  |  |
 | `turbine_type` | VARCHAR(100) | yes |  |  |
 | `transmission_km` | NUMERIC(8, 2) | yes |  |  |
+| `gross_head_m` | NUMERIC(10, 2) | yes |  |  |
+| `design_energy_gwh` | NUMERIC(12, 3) | yes |  |  |
+| `estimated_energy_gwh` | NUMERIC(12, 3) | yes |  |  |
+| `river_name` | VARCHAR(255) | yes |  |  |
+| `river_basin` | VARCHAR(255) | yes |  |  |
+| `unit_count` | INTEGER | yes |  |  |
+| `transmission_voltage_kv` | NUMERIC(8, 2) | yes |  |  |
+| `substation_capacity_mva` | NUMERIC(10, 2) | yes |  |  |
+| `interconnection_point` | VARCHAR(255) | yes |  |  |
+| `conveyance_type` | VARCHAR(40) | yes |  |  |
+| `headrace_tunnel_length_m` | NUMERIC(10, 2) | yes |  |  |
+| `headrace_tunnel_diameter_m` | NUMERIC(6, 2) | yes |  |  |
+| `penstock_length_m` | NUMERIC(10, 2) | yes |  |  |
+| `penstock_diameter_m` | NUMERIC(6, 2) | yes |  |  |
+| `penstock_material` | VARCHAR(40) | yes |  |  |
+| `underground_powerhouse` | BOOLEAN | yes |  |  |
+| `surge_shaft_present` | BOOLEAN | yes |  |  |
+| `surge_shaft_height_m` | NUMERIC(8, 2) | yes |  |  |
+| `tailrace_tunnel_length_m` | NUMERIC(10, 2) | yes |  |  |
+| `access_tunnel_length_m` | NUMERIC(10, 2) | yes |  |  |
 | `created_at` | DATETIME | yes | `now()` |  |
 | `updated_at` | DATETIME | yes | `now()` |  |
 | `created_by` | VARCHAR(255) | yes |  |  |
@@ -121,6 +143,16 @@ Core project master record.
 | `province` | VARCHAR(100) | yes |  |  |
 | `district` | VARCHAR(100) | yes |  |  |
 | `local_level` | VARCHAR(100) | yes |  |  |
+| `ward_no` | INTEGER | yes |  |  |
+| `tole` | VARCHAR(255) | yes |  |  |
+| `latitude` | NUMERIC(9, 6) | yes |  |  |
+| `longitude` | NUMERIC(9, 6) | yes |  |  |
+| `borrower_id` | UUID | yes |  | FK → borrowers.id, indexed |
+| `es_risk_rating` | VARCHAR(20) | yes |  |  |
+| `financial_closure_ad` | DATE | yes |  |  |
+| `financial_closure_bs` | VARCHAR(10) | yes |  |  |
+| `construction_start_ad` | DATE | yes |  |  |
+| `construction_start_bs` | VARCHAR(10) | yes |  |  |
 | `installed_capacity_mw` | NUMERIC(12, 4) | no |  |  |
 | `project_stage` | VARCHAR(50) | no |  |  |
 | `pipeline_status` | VARCHAR(50) | no |  | indexed |
@@ -157,6 +189,8 @@ Revised Commercial Operation Date events with classification review triggers.
 | `requires_classification_review` | VARCHAR(5) | yes | `Y` |  |
 | `reason_for_revision` | TEXT | yes |  |  |
 | `contract_amendment_reference` | VARCHAR(255) | yes |  |  |
+| `delay_reason_code` | VARCHAR(40) | yes |  |  |
+| `delay_attributable_to` | VARCHAR(40) | yes |  |  |
 | `data_provenance` | VARCHAR(50) | yes | `MANUAL_ENTRY` |  |
 | `source_reference` | VARCHAR(255) | yes |  |  |
 | `created_at` | DATETIME | yes | `now()` |  |
@@ -187,6 +221,185 @@ Water license and rights for the project.
 | `updated_at` | DATETIME | yes | `now()` |  |
 | `created_by` | VARCHAR(255) | yes |  |  |
 | `updated_by` | VARCHAR(255) | yes |  |  |
+
+## Project profile: borrower, parties, cost, progress, collateral, quarterly actuals
+
+### `borrowers`
+
+The borrowing company, identified in the core banking system by its CIF. One company can own several projects.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `cif` | VARCHAR(50) | yes |  | unique |
+| `company_name` | VARCHAR(255) | no |  |  |
+| `registration_entity` | VARCHAR(30) | yes |  |  |
+| `registration_number` | VARCHAR(100) | yes |  |  |
+| `incorporated_ad` | DATE | yes |  |  |
+| `incorporated_bs` | VARCHAR(10) | yes |  |  |
+| `pan_vat_number` | VARCHAR(20) | yes |  | indexed |
+| `pan_vat_registered_ad` | DATE | yes |  |  |
+| `pan_vat_registered_bs` | VARCHAR(10) | yes |  |  |
+| `registered_office_address` | VARCHAR(500) | yes |  |  |
+| `contact_person_name` | VARCHAR(255) | yes |  |  |
+| `contact_person_designation` | VARCHAR(255) | yes |  |  |
+| `contact_email` | VARCHAR(255) | yes |  |  |
+| `contact_phone` | VARCHAR(50) | yes |  |  |
+| `external_rating` | VARCHAR(50) | yes |  |  |
+| `last_kyc_update_ad` | DATE | yes |  |  |
+| `last_kyc_update_bs` | VARCHAR(10) | yes |  |  |
+| `data_provenance` | VARCHAR(50) | yes | `MANUAL_ENTRY` |  |
+| `source_reference` | VARCHAR(255) | yes |  |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+### `collateral_items`
+
+Security held against the project's loans, with its latest valuation.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `project_id` | UUID | no |  | FK → projects.id, indexed |
+| `collateral_type` | VARCHAR(60) | no |  |  |
+| `description` | TEXT | yes |  |  |
+| `value_npr` | NUMERIC(20, 4) | yes |  |  |
+| `valued_ad` | DATE | yes |  |  |
+| `valued_bs` | VARCHAR(10) | yes |  |  |
+| `valuer` | VARCHAR(255) | yes |  |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+### `loan_quarter_actuals`
+
+The bank's actual lending to a project in one fiscal quarter: opening, disbursed, repaid, and limit added.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `project_id` | UUID | no |  | FK → projects.id, indexed |
+| `fiscal_year` | VARCHAR(7) | no |  |  |
+| `quarter` | INTEGER | no |  |  |
+| `period_end_ad` | DATE | no |  |  |
+| `period_end_bs` | VARCHAR(10) | yes |  |  |
+| `prior_disbursement` | NUMERIC(20, 4) | no | `0` |  |
+| `additional_sanction` | NUMERIC(20, 4) | no | `0` |  |
+| `opening_outstanding` | NUMERIC(20, 4) | no | `0` |  |
+| `disbursement` | NUMERIC(20, 4) | no | `0` |  |
+| `repayment` | NUMERIC(20, 4) | no | `0` |  |
+| `calculated` | JSONB | yes |  |  |
+| `data_provenance` | VARCHAR(50) | yes | `MANUAL_ENTRY` |  |
+| `source_reference` | VARCHAR(255) | yes |  |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: unique (project_id, period_end_ad).
+
+### `project_attributes`
+
+A profile value no engine calculates on, kept by field key instead of in a column of its own.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `project_id` | UUID | no |  | FK → projects.id, indexed |
+| `field_key` | VARCHAR(80) | no |  | FK → field_definitions.field_key |
+| `value` | JSONB | yes |  |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: unique (project_id, field_key).
+
+### `project_cost_estimates`
+
+Total project cost and its debt and equity split: the original DPR estimate, then each revision.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `project_id` | UUID | no |  | FK → projects.id, indexed |
+| `kind` | VARCHAR(20) | no |  |  |
+| `total_cost_npr` | NUMERIC(20, 4) | yes |  |  |
+| `debt_npr` | NUMERIC(20, 4) | yes |  |  |
+| `equity_npr` | NUMERIC(20, 4) | yes |  |  |
+| `reason_code` | VARCHAR(40) | yes |  |  |
+| `as_of_ad` | DATE | yes |  |  |
+| `as_of_bs` | VARCHAR(10) | yes |  |  |
+| `data_provenance` | VARCHAR(50) | yes | `MANUAL_ENTRY` |  |
+| `source_reference` | VARCHAR(255) | yes |  |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: index `ix_project_cost_estimates_kind` (project_id, kind).
+
+### `project_parties`
+
+A firm or person in a named role on the project: EPC or O&M contractor, lenders' engineer, consultant, CEO, CFO.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `project_id` | UUID | no |  | FK → projects.id, indexed |
+| `role` | VARCHAR(40) | no |  |  |
+| `name` | VARCHAR(255) | no |  |  |
+| `contact` | VARCHAR(255) | yes |  |  |
+| `valid_from_ad` | DATE | yes |  |  |
+| `valid_to_ad` | DATE | yes |  |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: index `ix_project_parties_role` (project_id, role).
+
+### `project_progress_reports`
+
+Construction progress at a date, as reported by the consultant or lenders' engineer.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `project_id` | UUID | no |  | FK → projects.id, indexed |
+| `as_of_ad` | DATE | no |  |  |
+| `as_of_bs` | VARCHAR(10) | yes |  |  |
+| `physical_progress_pct` | NUMERIC(5, 2) | yes |  |  |
+| `financial_progress_pct` | NUMERIC(5, 2) | yes |  |  |
+| `source_reference` | VARCHAR(255) | yes |  |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: unique (project_id, as_of_ad).
+
+### `reporting_period_locks`
+
+A closed period: figures of this scope for this quarter end can no longer be changed. No project = every project.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `scope` | VARCHAR(40) | no |  |  |
+| `period_end_ad` | DATE | no |  |  |
+| `project_id` | UUID | yes |  | FK → projects.id, indexed |
+| `locked_by` | VARCHAR(100) | no |  |  |
+| `locked_at` | DATETIME | no |  |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: unique (scope, period_end_ad, project_id).
 
 ## Loans and financing
 
@@ -363,6 +576,12 @@ Finacle loan account linked to a project.
 | `fx_rate_to_npr` | NUMERIC(18, 8) | yes | `1` |  |
 | `fx_rate_asof_ad` | DATE | yes |  |  |
 | `interest_rate_pct` | NUMERIC(7, 4) | yes |  |  |
+| `base_rate_pct` | NUMERIC(7, 4) | yes |  |  |
+| `spread_pct` | NUMERIC(7, 4) | yes |  |  |
+| `nrb_classification` | VARCHAR(20) | yes |  |  |
+| `first_disbursed_ad` | DATE | yes |  |  |
+| `tenor_months` | INTEGER | yes |  |  |
+| `moratorium_months` | INTEGER | yes |  |  |
 | `moratorium_end_ad` | DATE | yes |  |  |
 | `moratorium_end_bs` | VARCHAR(10) | yes |  |  |
 | `maturity_ad` | DATE | yes |  |  |
@@ -881,9 +1100,14 @@ Power Purchase Agreement with NEA or private buyers.
 |---|---|---|---|---|
 | `id` | UUID | no |  | PK |
 | `project_id` | UUID | no |  | FK → projects.id, indexed |
-| `agreement_number` | VARCHAR(100) | no |  | unique |
+| `agreement_number` | VARCHAR(100) | yes |  | unique |
 | `purchaser` | VARCHAR(255) | no |  |  |
-| `effective_date_ad` | DATE | no |  |  |
+| `signed_ad` | DATE | yes |  |  |
+| `signed_bs` | VARCHAR(10) | yes |  |  |
+| `term_years` | INTEGER | yes |  |  |
+| `tariff_wet_npr_kwh` | NUMERIC(10, 4) | yes |  |  |
+| `tariff_dry_npr_kwh` | NUMERIC(10, 4) | yes |  |  |
+| `effective_date_ad` | DATE | yes |  |  |
 | `effective_date_bs` | VARCHAR(10) | yes |  |  |
 | `expiry_date_ad` | DATE | yes |  |  |
 | `expiry_date_bs` | VARCHAR(10) | yes |  |  |
@@ -1030,7 +1254,8 @@ Project insurance policy with expiry tracking (RFP E.11, E.16).
 | `policy_type` | VARCHAR(50) | no |  |  |
 | `sum_insured_npr` | NUMERIC(18, 2) | yes |  |  |
 | `premium_npr` | NUMERIC(18, 2) | yes |  |  |
-| `valid_from_ad` | DATE | no |  |  |
+| `collateral_item_id` | UUID | yes |  | FK → collateral_items.id |
+| `valid_from_ad` | DATE | yes |  |  |
 | `valid_from_bs` | VARCHAR(10) | yes |  |  |
 | `valid_to_ad` | DATE | no |  |  |
 | `valid_to_bs` | VARCHAR(10) | yes |  |  |
@@ -1076,8 +1301,9 @@ Environmental / regulatory permit with validity (RFP E.2, E.16).
 | `id` | UUID | no |  | PK |
 | `project_id` | UUID | no |  | FK → projects.id, indexed |
 | `permit_type` | VARCHAR(50) | no |  |  |
-| `permit_number` | VARCHAR(100) | no |  |  |
+| `permit_number` | VARCHAR(100) | yes |  |  |
 | `issuing_authority` | VARCHAR(255) | yes |  |  |
+| `clearance_status` | VARCHAR(30) | yes |  |  |
 | `valid_from_ad` | DATE | yes |  |  |
 | `valid_to_ad` | DATE | yes |  | indexed |
 | `valid_to_bs` | VARCHAR(10) | yes |  |  |
@@ -1632,6 +1858,94 @@ Configurable workflow definition per use case.
 | `updated_at` | DATETIME | yes | `now()` |  |
 | `created_by` | VARCHAR(255) | yes |  |  |
 | `updated_by` | VARCHAR(255) | yes |  |  |
+
+## Field registry and value provenance
+
+### `field_definitions`
+
+One field of the project profile or quarterly tracking: how it is entered, who supplies it, where it is stored.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `field_key` | VARCHAR(80) | no |  | PK |
+| `module` | VARCHAR(30) | no |  | indexed |
+| `section` | VARCHAR(30) | no |  |  |
+| `display_order` | INTEGER | no | `0` |  |
+| `label_en` | VARCHAR(255) | no |  |  |
+| `label_np` | VARCHAR(255) | yes |  |  |
+| `help_text` | TEXT | yes |  |  |
+| `input_type` | VARCHAR(20) | no |  |  |
+| `unit` | VARCHAR(30) | yes |  |  |
+| `decimals` | INTEGER | yes |  |  |
+| `min_value` | NUMERIC(20, 6) | yes |  |  |
+| `max_value` | NUMERIC(20, 6) | yes |  |  |
+| `pattern` | VARCHAR(200) | yes |  |  |
+| `scale` | NUMERIC(20, 6) | no | `1` |  |
+| `option_list` | VARCHAR(60) | yes |  |  |
+| `option_parent_field` | VARCHAR(80) | yes |  |  |
+| `provider` | VARCHAR(20) | no |  | indexed |
+| `source` | VARCHAR(20) | no |  |  |
+| `storage` | VARCHAR(200) | no |  |  |
+| `repeating_group` | VARCHAR(40) | yes |  |  |
+| `condition` | JSONB | yes |  |  |
+| `required_rule` | JSONB | yes |  |  |
+| `notes` | TEXT | yes |  |  |
+| `is_active` | BOOLEAN | no | `true` |  |
+| `is_customised` | BOOLEAN | no | `false` |  |
+| `catalog_version` | VARCHAR(20) | yes |  |  |
+| `version` | INTEGER | no | `1` |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: index `ix_field_definitions_module_section` (module, section, display_order).
+
+### `field_provenance`
+
+Who supplied the current value of one field of one record, through which channel, and whether the bank verified it.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `project_id` | UUID | yes |  | FK → projects.id, indexed |
+| `entity_table` | VARCHAR(60) | no |  |  |
+| `entity_id` | VARCHAR(64) | no |  |  |
+| `field_key` | VARCHAR(80) | no |  |  |
+| `provider` | VARCHAR(20) | no |  |  |
+| `channel` | VARCHAR(20) | no |  |  |
+| `submission_id` | UUID | yes |  |  |
+| `document_id` | UUID | yes |  | FK → documents.id |
+| `as_of_ad` | DATE | yes |  |  |
+| `recorded_by` | VARCHAR(100) | no |  |  |
+| `recorded_at` | DATETIME | no |  |  |
+| `verified_by` | VARCHAR(100) | yes |  |  |
+| `verified_at` | DATETIME | yes |  |  |
+| `status` | VARCHAR(20) | no | `unverified` |  |
+
+Constraints and composite indexes: unique (entity_table, entity_id, field_key).
+
+### `option_lists`
+
+One choice in a select list. ``parent_code`` places it under a choice of another list (district under province).
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `list_key` | VARCHAR(60) | no |  |  |
+| `code` | VARCHAR(100) | no |  |  |
+| `label_en` | VARCHAR(255) | no |  |  |
+| `label_np` | VARCHAR(255) | yes |  |  |
+| `parent_code` | VARCHAR(100) | yes |  |  |
+| `sort_order` | INTEGER | no | `0` |  |
+| `is_active` | BOOLEAN | no | `true` |  |
+| `is_customised` | BOOLEAN | no | `false` |  |
+| `created_at` | DATETIME | yes | `now()` |  |
+| `updated_at` | DATETIME | yes | `now()` |  |
+| `created_by` | VARCHAR(255) | yes |  |  |
+| `updated_by` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: unique (list_key, code); index `ix_option_lists_parent` (list_key, parent_code).
 
 ## Audit trail
 

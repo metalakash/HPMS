@@ -28,12 +28,15 @@ OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "DATA-DICTIONARY.md"
 
 # Models module -> functional area (order here is the order of the document)
 AREAS = [
-    ("project", "Projects"), ("financial", "Loans and financing"), ("consortium", "Consortium"),
+    ("project", "Projects"),
+    ("profile", "Project profile: borrower, parties, cost, progress, collateral, quarterly actuals"),
+    ("financial", "Loans and financing"), ("consortium", "Consortium"),
     ("operations", "Operations: PPA, hydrology, land, ESG, maintenance, covenants"),
     ("risk", "Risk register, milestones, insurance, permits, ESIA, community"),
     ("regulatory", "Regulatory filing calendar, reminders, stakeholder contacts"),
     ("reporting", "Report builder"), ("scheduler", "Scheduled exports"),
     ("auth", "Users and access"), ("mfa", "Multi-factor authentication"), ("governance", "Workflow and approvals"),
+    ("field_registry", "Field registry and value provenance"),
     ("audit", "Audit trail"), ("document", "Documents"), ("etl", "Import / ETL"), ("import_tracking", "Bulk import tracking"),
 ]
 

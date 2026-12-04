@@ -1,0 +1,213 @@
+list_key,code,label_en,parent_code,sort_order
+clearance_status,obtained,Obtained,,10
+clearance_status,pending,Pending,,20
+clearance_status,not_required,Not Required,,30
+registration_entity,public_limited,Public Limited,,10
+registration_entity,private_limited,Private Limited,,20
+registration_entity,joint_venture,Joint Venture,,30
+project_type,run_of_river,Run-of-River,,10
+project_type,peaking_run_of_river,Peaking Run-of-River,,20
+project_type,storage,Storage,,30
+project_type,cascade,Cascade,,40
+turbine_type,pelton,Pelton,,10
+turbine_type,francis,Francis,,20
+turbine_type,kaplan,Kaplan,,30
+turbine_type,turgo,Turgo,,40
+turbine_type,crossflow,Crossflow,,50
+conveyance_type,underground_tunnel,Underground Tunnel,,10
+conveyance_type,surface_penstock,Surface Penstock (Pipe),,20
+conveyance_type,combined,Combined (Tunnel + Penstock),,30
+conveyance_type,canal_based,Canal-based,,40
+penstock_material,steel,Steel,,10
+penstock_material,hdpe,HDPE,,20
+penstock_material,grp,GRP,,30
+penstock_material,concrete_lined,Concrete Lined,,40
+issuing_authority,DoED,DoED (Department of Electricity Development),,10
+issuing_authority,provincial_energy_authority,Provincial Energy Authority,,20
+iee_eia_status,approved_eia,Approved - EIA,,10
+iee_eia_status,approved_iee,Approved - IEE,,20
+iee_eia_status,under_review,Under Review,,30
+iee_eia_status,not_required,Not Required (less than 1 MW),,40
+iee_eia_status,not_yet_applied,Not Yet Applied,,50
+ppa_offtaker,NEA,NEA,,10
+ppa_offtaker,other,Others,,20
+ppa_status,active,Signed,,10
+ppa_status,under_negotiation,Under Negotiation,,20
+ppa_status,not_applicable,Not Applicable,,30
+env_social_risk_rating,high,High,,10
+env_social_risk_rating,medium,Medium,,20
+env_social_risk_rating,low,Low,,30
+nrb_loan_classification,pass,Pass,,10
+nrb_loan_classification,watchlist,Watchlist,,20
+nrb_loan_classification,substandard,Substandard,,30
+nrb_loan_classification,doubtful,Doubtful,,40
+nrb_loan_classification,loss,Loss,,50
+project_stage,proposal_under_pipeline,Proposal / Pipeline,,10
+project_stage,yet_to_start_drawdown,Yet to Start Drawdown,,20
+project_stage,under_construction,Under Construction,,30
+project_stage,under_operation,Under Operation,,40
+project_stage,settled,Settled,,50
+delay_reason,geological_surprise,Geological Surprise,,10
+delay_reason,monsoon_and_flood_damage,Monsoon & Flood Damage,,20
+delay_reason,land_acquisition,Land Acquisition,,30
+delay_reason,local_obstruction,Local Obstruction,,40
+delay_reason,design_revision,Design Revision,,50
+delay_reason,contractor_default,Contractor Default,,60
+delay_reason,equipment_delivery,Equipment Delivery,,70
+delay_reason,force_majeure,Force Majeure,,80
+delay_reason,regulatory,Regulatory,,90
+delay_reason,financial_closure_delay,Financial Closure Delay,,100
+delay_reason,multiple_factors,Multiple Factors,,110
+delay_attributable_to,epc_contractor,EPC Contractor,,10
+delay_attributable_to,developer,Developer,,20
+delay_attributable_to,lender,Lender,,30
+delay_attributable_to,government,Government,,40
+delay_attributable_to,external_force_majeure,External / Force Majeure,,50
+cost_overrun_reason,geological_surprise,Geological Surprise,,10
+cost_overrun_reason,design_change,Design Change,,20
+cost_overrun_reason,scope_addition,Scope Addition,,30
+cost_overrun_reason,forex_fluctuation,Forex Fluctuation,,40
+cost_overrun_reason,delay_penalty,Delay Penalty,,50
+cost_overrun_reason,force_majeure,Force Majeure,,60
+cost_overrun_reason,multiple_factors,Multiple Factors,,70
+shareholder_role,promoter,Promoter,,10
+shareholder_role,shareholder,Shareholder,,20
+shareholder_role,bod,BOD,,30
+shareholder_role,foreign_partner,Foreign Partner,,40
+shareholder_role,government_entity,Government Entity,,50
+collateral_type,mortgage_of_land_and_structures,Mortgage of Land and Structures,,10
+collateral_type,hypothecation_of_plant_and_machinery,Hypothecation of Plant and Machinery,,20
+collateral_type,assignment_of_project_revenues,Assignment of Project Revenues,,30
+collateral_type,assignment_of_ppa,Assignment of PPA,,40
+collateral_type,personal_guarantee,Personal Guarantee,,50
+collateral_type,corporate_guarantee,Corporate Guarantee,,60
+collateral_type,fixed_deposit,Fixed Deposit,,70
+insurance_coverage_type,CAR,CAR - Construction All Risk,,10
+insurance_coverage_type,EAR,EAR - Erection All Risk,,20
+insurance_coverage_type,operational_all_risk,OAR - Operational All Risk,,30
+insurance_coverage_type,business_interruption,Business Interruption,,40
+insurance_coverage_type,marine_transit,Marine / Transit,,50
+insurance_coverage_type,fire_allied,Fire and Allied Perils,,60
+insurance_coverage_type,machinery_breakdown,Machinery Breakdown,,70
+insurance_coverage_type,third_party,Public Liability,,80
+new_quarter_end_month,ashad_end,Ashad End (Q1),,10
+new_quarter_end_month,ashwin_end,Ashwin End (Q2),,20
+new_quarter_end_month,poush_end,Poush End (Q3),,30
+new_quarter_end_month,chaitra_end,Chaitra End (Q4),,40
+new_quarter_end_month,baisakh_end,Baisakh End,,50
+new_quarter_end_month,jestha_end,Jestha End,,60
+new_quarter_end_month,shrawan_end,Shrawan End,,70
+new_quarter_end_month,bhadra_end,Bhadra End,,80
+new_quarter_end_month,kartik_end,Kartik End,,90
+new_quarter_end_month,mangshir_end,Mangshir End,,100
+new_quarter_end_month,magh_end,Magh End,,110
+new_quarter_end_month,falgun_end,Falgun End,,120
+province,Province 1,Koshi,,10
+province,Province 2,Madhesh,,20
+province,Province 3,Bagmati,,30
+province,Province 4,Gandaki,,40
+province,Province 5,Lumbini,,50
+province,Province 6,Karnali,,60
+province,Province 7,Sudurpashchim,,70
+district,TAPLEJUNG,Taplejung,Province 1,10
+district,PANCHTHAR,Panchthar,Province 1,20
+district,ILAM,Ilam,Province 1,30
+district,JHAPA,Jhapa,Province 1,40
+district,MORANG,Morang,Province 1,50
+district,SUNSARI,Sunsari,Province 1,60
+district,DHANKUTA,Dhankuta,Province 1,70
+district,TERHATHUM,Terhathum,Province 1,80
+district,SANKHUWASABHA,Sankhuwasabha,Province 1,90
+district,BHOJPUR,Bhojpur,Province 1,100
+district,SOLUKHUMBU,Solukhumbu,Province 1,110
+district,OKHALDHUNGA,Okhaldhunga,Province 1,120
+district,KHOTANG,Khotang,Province 1,130
+district,UDAYAPUR,Udayapur,Province 1,140
+district,SAPTARI,Saptari,Province 2,10
+district,SIRAHA,Siraha,Province 2,20
+district,DHANUSHA,Dhanusha,Province 2,30
+district,MAHOTTARI,Mahottari,Province 2,40
+district,SARLAHI,Sarlahi,Province 2,50
+district,BARA,Bara,Province 2,60
+district,PARSA,Parsa,Province 2,70
+district,RAUTAHAT,Rautahat,Province 2,80
+district,SINDHULI,Sindhuli,Province 3,10
+district,RAMECHHAP,Ramechhap,Province 3,20
+district,DOLAKHA,Dolakha,Province 3,30
+district,SINDHUPALCHOK,Sindhupalchok,Province 3,40
+district,KABHREPALANCHOK,Kabhrepalanchok,Province 3,50
+district,LALITPUR,Lalitpur,Province 3,60
+district,BHAKTAPUR,Bhaktapur,Province 3,70
+district,KATHMANDU,Kathmandu,Province 3,80
+district,NUWAKOT,Nuwakot,Province 3,90
+district,RASUWA,Rasuwa,Province 3,100
+district,DHADING,Dhading,Province 3,110
+district,MAKAWANPUR,Makawanpur,Province 3,120
+district,CHITAWAN,Chitawan,Province 3,130
+district,GORKHA,Gorkha,Province 4,10
+district,LAMJUNG,Lamjung,Province 4,20
+district,TANAHU,Tanahu,Province 4,30
+district,SYANGJA,Syangja,Province 4,40
+district,KASKI,Kaski,Province 4,50
+district,MANANG,Manang,Province 4,60
+district,MUSTANG,Mustang,Province 4,70
+district,MYAGDI,Myagdi,Province 4,80
+district,PARBAT,Parbat,Province 4,90
+district,BAGLUNG,Baglung,Province 4,100
+district,NAWALPARASI_E,Nawalparasi (East),Province 4,110
+district,GULMI,Gulmi,Province 5,10
+district,PALPA,Palpa,Province 5,20
+district,NAWALPARASI_W,Nawalparasi (West),Province 5,30
+district,RUPANDEHI,Rupandehi,Province 5,40
+district,KAPILBASTU,Kapilbastu,Province 5,50
+district,ARGHAKHANCHI,Arghakhanchi,Province 5,60
+district,PYUTHAN,Pyuthan,Province 5,70
+district,ROLPA,Rolpa,Province 5,80
+district,RUKUM_E,Rukum (East),Province 5,90
+district,DANG,Dang,Province 5,100
+district,BANKE,Banke,Province 5,110
+district,BARDIYA,Bardiya,Province 5,120
+district,RUKUM_W,Rukum (West),Province 6,10
+district,SALYAN,Salyan,Province 6,20
+district,DOLPA,Dolpa,Province 6,30
+district,HUMLA,Humla,Province 6,40
+district,JUMLA,Jumla,Province 6,50
+district,KALIKOT,Kalikot,Province 6,60
+district,MUGU,Mugu,Province 6,70
+district,SURKHET,Surkhet,Province 6,80
+district,DAILEKH,Dailekh,Province 6,90
+district,JAJARKOT,Jajarkot,Province 6,100
+district,BAJURA,Bajura,Province 7,10
+district,BAJHANG,Bajhang,Province 7,20
+district,ACHHAM,Achham,Province 7,30
+district,DOTI,Doti,Province 7,40
+district,KAILALI,Kailali,Province 7,50
+district,KANCHANPUR,Kanchanpur,Province 7,60
+district,DADELDHURA,Dadeldhura,Province 7,70
+district,BAITADI,Baitadi,Province 7,80
+district,DARCHULA,Darchula,Province 7,90
+institution_type,commercial_bank,Commercial banks (class A),,10
+institution_type,development_bank,Development banks (class B),,20
+institution_type,finance_company,Finance companies (class C),,30
+institution_type,dfi,Development finance institutions,,40
+institution_type,foreign_bank,Foreign banks and lenders,,50
+institution,Agricultural Development Bank,Agricultural Development Bank,commercial_bank,10
+institution,Citizens Bank International,Citizens Bank International,commercial_bank,20
+institution,Everest Bank,Everest Bank,commercial_bank,30
+institution,Global IME Bank,Global IME Bank,commercial_bank,40
+institution,Himalayan Bank,Himalayan Bank,commercial_bank,50
+institution,Kumari Bank,Kumari Bank,commercial_bank,60
+institution,Laxmi Sunrise Bank,Laxmi Sunrise Bank,commercial_bank,70
+institution,Machhapuchchhre Bank,Machhapuchchhre Bank,commercial_bank,80
+institution,Nabil Bank,Nabil Bank,commercial_bank,90
+institution,Nepal Bank,Nepal Bank,commercial_bank,100
+institution,Nepal Investment Mega Bank,Nepal Investment Mega Bank,commercial_bank,110
+institution,Nepal SBI Bank,Nepal SBI Bank,commercial_bank,120
+institution,NIC Asia Bank,NIC Asia Bank,commercial_bank,130
+institution,NMB Bank,NMB Bank,commercial_bank,140
+institution,Prabhu Bank,Prabhu Bank,commercial_bank,150
+institution,Prime Commercial Bank,Prime Commercial Bank,commercial_bank,160
+institution,Rastriya Banijya Bank,Rastriya Banijya Bank,commercial_bank,170
+institution,Sanima Bank,Sanima Bank,commercial_bank,180
+institution,Siddhartha Bank,Siddhartha Bank,commercial_bank,190
+institution,Standard Chartered Bank Nepal,Standard Chartered Bank Nepal,commercial_bank,200

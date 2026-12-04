@@ -20,10 +20,16 @@ class PPAAgreement(Base, TimestampedMixin):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'), nullable=False, index=True)
 
-    agreement_number = Column(String(100), unique=True, nullable=False)
+    agreement_number = Column(String(100), unique=True)  # none while under negotiation
     purchaser = Column(String(255), nullable=False)  # NEA, private utility, etc.
 
-    effective_date_ad = Column(Date, nullable=False)
+    signed_ad = Column(Date)
+    signed_bs = Column(String(10))
+    term_years = Column(Integer)
+    tariff_wet_npr_kwh = Column(Numeric(10, 4))  # contract base tariff; escalated rates are in nea_ppa_rates
+    tariff_dry_npr_kwh = Column(Numeric(10, 4))
+
+    effective_date_ad = Column(Date)
     effective_date_bs = Column(String(10))
     expiry_date_ad = Column(Date)
     expiry_date_bs = Column(String(10))

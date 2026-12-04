@@ -25,7 +25,7 @@ TWO_STEP = ["submitted", "recommended", "approved"]
 ONE_STEP = ["submitted", "approved"]
 
 # Change types whose final approval is reserved for administrators unless an admin changes the rule
-ADMIN_FINAL = {"COVENANT_TERMS", "SETTING", "APPROVAL_RULE", "BANK_IMPORT"}
+ADMIN_FINAL = {"COVENANT_TERMS", "SETTING", "APPROVAL_RULE", "BANK_IMPORT", "FIELD_DEFINITION", "FIELD_OPTION"}
 
 # The change types a rule can be set for, with what they are called on screen
 CHANGE_TYPES = {
@@ -39,6 +39,9 @@ CHANGE_TYPES = {
     "APPROVAL_RULE": "Approval rules",
     "EXCHANGE_RATE": "Exchange rates",
     "BANK_IMPORT": "Bank workbook import",
+    "PROFILE": "Project profile values",
+    "FIELD_DEFINITION": "Profile fields",
+    "FIELD_OPTION": "Choices in profile lists",
 }
 
 

@@ -20,5 +20,6 @@ USER appuser
 
 EXPOSE 8000
 
-# && not ;  a failed migration fails the deploy, and the platform keeps the previous version running
-CMD alembic upgrade head && uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000}
+# && not ;  a failed migration fails the deploy, and the platform keeps the previous version running.
+# The field registry catalog loads after the migrations; it touches only the registry tables.
+CMD alembic upgrade head && python -m backend.scripts.seed_field_registry && uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000}
