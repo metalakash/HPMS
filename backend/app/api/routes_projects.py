@@ -24,6 +24,7 @@ from backend.app.models.project import (
     Project, RCODEvent, PipelineStatus, ProjectStage, HydrologyRecord, WaterLicense,
 )
 from backend.app.models.auth import ProjectOwner, UserRole
+from backend.app.services import clock
 from backend.app.services.mutation_service import MutationService
 from backend.app.security.auth_middleware import CurrentUser, get_current_user
 from backend.app.security.rls_service import RLSService
@@ -619,7 +620,7 @@ async def get_project_disbursements(
             .order_by(Repayment.due_date_ad)
         )
         repayment_result = await db.execute(repayment_query)
-        today = date.today()
+        today = clock.today()
         for r in repayment_result.scalars().all():
             fully_paid = r.principal_paid >= r.principal_due and r.interest_paid >= r.interest_due
             if fully_paid:

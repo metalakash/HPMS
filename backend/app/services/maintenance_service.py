@@ -5,6 +5,8 @@ from sqlalchemy import select, desc
 from typing import Dict, Any, Optional
 import logging
 
+from backend.app.services import clock
+
 from backend.app.models.operations import (
     MaintenanceSchedule,
     MaintenanceLog,
@@ -35,7 +37,7 @@ class MaintenanceService:
         """
         try:
             # Get upcoming maintenance schedules
-            today = datetime.utcnow().date()
+            today = clock.utc_today()
             future_date = today + timedelta(days=90)
 
             sched_stmt = (

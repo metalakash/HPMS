@@ -561,7 +561,16 @@ async def test_project_detail_endpoints_agree_with_each_other(api, seeded):
     assert {r["status"] for r in repayments} <= {"paid", "upcoming", "overdue"}
 
 
-async def test_repayment_status_follows_payment_and_due_date(api, seeded):
+@pytest.fixture
+def seed_day(monkeypatch):
+    """The API's "today" held at the seed's date, so overdue and upcoming do not drift with the real clock."""
+    from backend.app.services import clock
+
+    monkeypatch.setattr(clock, "today", lambda: TODAY)
+    monkeypatch.setattr(clock, "utc_today", lambda: TODAY)
+
+
+async def test_repayment_status_follows_payment_and_due_date(api, seeded, seed_day):
     """A delinquent loan shows exactly its missed instalment as overdue; future ones are upcoming."""
     overdue_loan = (await seeded.execute(
         select(LoanAccount).where(LoanAccount.overdue_interest > 0))).scalars().first()
@@ -571,7 +580,6 @@ async def test_repayment_status_follows_payment_and_due_date(api, seeded):
     overdue = [x for x in repayments if x["status"] == "overdue"]
     assert len(overdue) == 1
     assert overdue[0]["days_past_due"] > 0 and overdue[0]["paid_date_ad"] is None
-    # The API derives status from the real clock; the seed's "today" is in the past
     assert all(x["status"] == "paid" for x in repayments if x["due_date_ad"] < overdue[0]["due_date_ad"])
 
 
@@ -695,11 +703,11 @@ async def test_seeded_water_licences_include_renewals_due(api, seeded):
     assert data["water_licenses"][0]["status"] in ("expiring_soon", "expired")
 
 
-async def test_operating_projects_have_maintenance_and_plant_performance(api):
+async def test_operating_projects_have_maintenance_and_plant_performance(api, seed_day):
     rows, _ = await _all_projects(api, status="under_operation")
     data = (await api.get(f"/api/v1/projects/{rows[0]['id']}/maintenance", params={"months": 12})).json()["data"]
-    # Two jobs are booked 10 to 80 days after the seed's date; the API counts from the real clock
-    assert data["maintenance_schedules"]["upcoming_count"] in (1, 2)
+    # Two jobs are booked 10 to 80 days after the seed's date, both inside the 90 days counted as upcoming
+    assert data["maintenance_schedules"]["upcoming_count"] == 2
     assert data["maintenance_logs"]["recent_count"] >= 1
     assert data["plant_performance"]["months_available"] >= 11
     assert 0 < data["plant_performance"]["avg_plf_pct"] <= 100
