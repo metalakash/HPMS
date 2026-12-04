@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { AlertTriangle } from 'lucide-react';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
@@ -12,8 +12,10 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { BaseModal } from '@/components/modals/BaseModal';
 import { useApprovalQueue, useDecideApproval } from '@/hooks/queries';
 import { getErrorMessage } from '@/services/api';
+import { type FieldDefinition, useFieldSchema } from '@/services/profile';
 import type { ApprovalItem, ApprovalQueueFilters, ApprovalStateName } from '@/types/api';
 import { fieldLabel, formatDate, humanize } from '@/utils/format';
+import { displayLabel, formatValue } from '@/utils/profileFormat';
 
 const MIN_REJECTION_REMARKS = 10;
 
@@ -36,19 +38,53 @@ function display(value: unknown): string {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
-/** A list of records (budget lines, projection quarters) as a small table rather than raw data. */
-function Value({ value }: { value: unknown }) {
-  if (!Array.isArray(value) || value.length === 0 || typeof value[0] !== 'object') return <>{display(value)}</>;
-  const keys = [...new Set(value.flatMap((row) => Object.keys(row as object)))].filter((k) => k !== 'id');
+/** How a request's fields are named and shown: by the field registry for profile requests, generically otherwise. */
+interface Labelling {
+  label: (key: string) => string;
+  show: (key: string, value: unknown) => string;
+}
+
+const GENERIC: Labelling = { label: fieldLabel, show: (_key, value) => display(value) };
+
+function profileLabelling(fields: Map<string, FieldDefinition>): Labelling {
+  return {
+    label: (key) => {
+      const field = fields.get(key);
+      if (field) return displayLabel(field, 'en');
+      if (key === 'as_of_ad') return 'True as of';
+      if (key === 'override') return 'Core-banking override';
+      return fieldLabel(key);
+    },
+    show: (key, value) => {
+      const field = fields.get(key);
+      if (key === 'remove') return value ? 'Remove this row' : '—';
+      if (typeof value === 'boolean' && !field) return value ? 'Yes' : 'No';
+      return field ? formatValue(field, value as never, 'en') : display(value);
+    },
+  };
+}
+
+/** A list of records (budget lines, projection quarters, profile rows) as a small table rather than raw data. */
+function Value({ value, labelling = GENERIC, field }: { value: unknown; labelling?: Labelling; field?: string }) {
+  if (!Array.isArray(value) || value.length === 0 || typeof value[0] !== 'object' || value[0] === null) {
+    return <>{field ? labelling.show(field, value) : display(value)}</>;
+  }
+  const keys = [...new Set(value.flatMap((row) => Object.keys((row ?? {}) as object)))].filter((k) => k !== 'id');
   return (
     <table className="text-xs">
       <thead>
-        <tr>{keys.map((k) => <th key={k} scope="col" className="pr-2 text-left font-medium text-muted">{fieldLabel(k)}</th>)}</tr>
+        <tr>{keys.map((k) => <th key={k} scope="col" className="pr-2 text-left font-medium text-muted">{labelling.label(k)}</th>)}</tr>
       </thead>
       <tbody>
         {value.map((row, index) => (
           <tr key={index}>
-            {keys.map((k) => <td key={k} className="pr-2 tabular-nums">{display((row as Record<string, unknown>)[k])}</td>)}
+            {row === null ? (
+              <td colSpan={keys.length} className="pr-2 text-muted">New row</td>
+            ) : (
+              keys.map((k) => (
+                <td key={k} className="pr-2 tabular-nums">{labelling.show(k, (row as Record<string, unknown>)[k])}</td>
+              ))
+            )}
           </tr>
         ))}
       </tbody>
@@ -56,9 +92,19 @@ function Value({ value }: { value: unknown }) {
   );
 }
 
-function summary(item: ApprovalItem): string {
-  const fields = Object.keys(item.changes ?? {});
-  return fields.length ? fields.map(fieldLabel).join(', ') : '—';
+/** Profile requests are named and shown by the field registry, loaded only when the queue holds one. */
+function useLabelling(items: ApprovalItem[]): (item: ApprovalItem) => Labelling {
+  const schema = useFieldSchema('profile', items.some((a) => a.entity_type === 'PROFILE'));
+  const profile = useMemo(() => {
+    const fields = new Map((schema.data ?? []).flatMap((s) => s.fields.map((f) => [f.field_key, f] as const)));
+    return profileLabelling(fields);
+  }, [schema.data]);
+  return (item) => (item.entity_type === 'PROFILE' ? profile : GENERIC);
+}
+
+function summary(item: ApprovalItem, labelling: Labelling): string {
+  const fields = Object.keys(item.changes ?? {}).filter((k) => k !== 'source_reference' && k !== 'as_of_ad');
+  return fields.length ? fields.map(labelling.label).join(', ') : '—';
 }
 
 /** Change requests the signed-in user may see: checkers see all, makers their own. */
@@ -72,6 +118,7 @@ export default function ApprovalQueuePage() {
 
   const approvals = query.data?.approvals ?? [];
   const selected = approvals.find((a) => a.id === selectedId) ?? null;
+  const labellingFor = useLabelling(approvals);
 
   const columns: Column<ApprovalItem>[] = [
     {
@@ -84,7 +131,7 @@ export default function ApprovalQueuePage() {
         </div>
       ),
     },
-    { key: 'changes', header: 'Fields changed', hideOnMobile: true, render: summary },
+    { key: 'changes', header: 'Fields changed', hideOnMobile: true, render: (a) => summary(a, labellingFor(a)) },
     {
       key: 'maker',
       header: 'Submitted by',
@@ -159,20 +206,22 @@ export default function ApprovalQueuePage() {
       </Card>
 
       {selected && (
-        <ReviewModal key={selected.id} item={selected} onClose={() => setSelectedId(null)} />
+        <ReviewModal key={selected.id} item={selected} labelling={labellingFor(selected)} onClose={() => setSelectedId(null)} />
       )}
     </>
   );
 }
 
-function ReviewModal({ item, onClose }: { item: ApprovalItem; onClose: () => void }) {
+function ReviewModal({ item, labelling, onClose }: { item: ApprovalItem; labelling: Labelling; onClose: () => void }) {
   const decide = useDecideApproval();
   const [remarks, setRemarks] = useState('');
   const [rejecting, setRejecting] = useState(false);
 
   // The backend says whether the next approval applies the change (a one-check rule has no recommendation)
   const finalStep = (item as ApprovalItem & { final_step?: boolean }).final_step ?? item.current_state === 'recommended';
-  const fields = Object.keys(item.changes ?? {});
+  // What is changing first; where it comes from and the date it holds for after
+  const META = ['source_reference', 'as_of_ad', 'override'];
+  const fields = Object.keys(item.changes ?? {}).sort((a, b) => Number(META.includes(a)) - Number(META.includes(b)));
   const remarksOk = remarks.trim().length >= MIN_REJECTION_REMARKS;
 
   const act = (verb: 'approve' | 'reject') =>
@@ -257,10 +306,14 @@ function ReviewModal({ item, onClose }: { item: ApprovalItem; onClose: () => voi
             {fields.map((field) => (
               <tr key={field} className="border-b border-line last:border-0">
                 <th scope="row" className="py-2 pr-3 text-left font-medium">
-                  {fieldLabel(field)}
+                  {labelling.label(field)}
                 </th>
-                <td className="py-2 pr-3 align-top text-muted"><Value value={item.previous_values?.[field]} /></td>
-                <td className="py-2 align-top font-medium"><Value value={item.changes?.[field]} /></td>
+                <td className="py-2 pr-3 align-top text-muted">
+                  <Value value={item.previous_values?.[field]} labelling={labelling} field={field} />
+                </td>
+                <td className="py-2 align-top font-medium">
+                  <Value value={item.changes?.[field]} labelling={labelling} field={field} />
+                </td>
               </tr>
             ))}
             {fields.length === 0 && (

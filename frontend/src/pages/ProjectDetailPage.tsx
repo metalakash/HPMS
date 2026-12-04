@@ -8,7 +8,7 @@ import { CBSSyncButton } from '@/components/CBSSyncButton';
 import { ProposeChangeModal } from '@/components/ProposeChangeModal';
 import { ProposeFiguresModal, ProposeTermsModal } from '@/components/covenants/CovenantInputModals';
 import {
-  BudgetTab, CommunityTab, DocumentsTab, ESGTab, EsiaTab, GenerationPPATab, HydrologyTab, InsuranceTab, LandGovernanceTab, MilestonesTab, RisksTab,
+  BudgetTab, CommunityTab, DocumentsTab, ESGTab, EsiaTab, GenerationPPATab, HydrologyTab, InsuranceTab, LandGovernanceTab, MilestonesTab, ProfileTab, RisksTab,
 } from '@/components/tabs';
 import { MilestoneGantt } from '@/components/MilestoneGantt';
 import { Card, CardBody, CardHeader } from '@/components/common/Card';
@@ -38,6 +38,7 @@ import { projectName, statusTone } from '@/utils/status';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'profile', label: 'Profile' },
   { id: 'generation', label: 'Generation & PPA' },
   { id: 'hydrology', label: 'Hydrology' },
   { id: 'land', label: 'Land & governance' },
@@ -328,6 +329,7 @@ export default function ProjectDetailPage() {
       </div>
 
       <div id="project-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {tab === 'profile' && <ProfileTab projectId={id} canEdit={canPropose} />}
         {tab === 'generation' && <GenerationPPATab projectId={id} />}
         {tab === 'hydrology' && <HydrologyTab projectId={id} />}
         {tab === 'land' && <LandGovernanceTab projectId={id} />}

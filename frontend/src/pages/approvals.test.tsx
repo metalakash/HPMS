@@ -118,6 +118,39 @@ describe('ApprovalQueuePage', () => {
     expect(seen.queries.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('names profile fields and choices as the profile does', async () => {
+    const turbine = {
+      field_key: 'turbine_type', module: 'profile', section: '3', display_order: 1, label_en: 'Turbine Type', label_np: null,
+      help_text: null, input_type: 'select', unit: null, decimals: null, option_list: 'turbine_type', option_parent_field: null,
+      provider: 'consultant', source: 'manual', repeating_group: null, condition: null, required: null, read_only: false,
+      editable: 'yes', edit_note: null, notes: null,
+      options: [{ code: 'francis', label_en: 'Francis', label_np: null, parent_code: null }],
+    };
+    const value = { ...turbine, field_key: 'collateral_value_npr_mn', label_en: 'Collateral Value (NPR Mn)', input_type: 'number',
+                    unit: 'NPR Mn', option_list: null, options: undefined, repeating_group: 'collateral' };
+    server.use(http.get('*/api/v1/field-schema', () =>
+      HttpResponse.json({ data: [{ module: 'profile', section: '3', title: 'Technical design', fields: [turbine, value] }] })));
+    serveQueue([makeApproval({
+      entity_type: 'PROFILE', entity_label: 'Profile of Upper Trishuli (SBL-HPP-0001)',
+      changes: { turbine_type: 'francis', collateral: [{ id: 'c1', remove: true }, { collateral_value_npr_mn: '1500' }],
+                 source_reference: 'DPR revision 2' },
+      previous_values: { turbine_type: null, collateral: [{ id: 'c1', collateral_value_npr_mn: '100' }, null] },
+    })]);
+    const user = userEvent.setup();
+    signIn({ roles: ['approver'] });
+    renderRoute('/approvals');
+
+    expect(await screen.findByText('Turbine type, Collateral')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    const rows = within(within(screen.getByRole('dialog')).getByRole('table', { name: 'Proposed changes' })).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('Turbine type');
+    expect(rows[1]).toHaveTextContent('Francis');
+    expect(rows[2]).toHaveTextContent('Collateral value');
+    expect(rows[2]).toHaveTextContent('Remove this row');
+    expect(rows[2]).toHaveTextContent('NPR 1,500 Mn');
+    expect(rows[2]).toHaveTextContent('New row');
+  });
+
   it('labels the second check as the one that applies the change', async () => {
     serveQueue([makeApproval({ current_state: 'recommended' })]);
     const user = userEvent.setup();
