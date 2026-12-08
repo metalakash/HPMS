@@ -30,9 +30,14 @@ export default function AnalyticsPage() {
       key: 'project',
       header: 'Project',
       render: (row) => (
-        <Link to={`/projects/${row.project_id}?tab=generation`} className="font-medium text-primary hover:underline">
-          {row.project_name}
-          <span className="block text-xs font-normal text-muted">
+        <Link
+          to={`/projects/${row.project_id}?tab=generation`}
+          className="block max-w-[16rem] font-medium text-primary hover:underline sm:max-w-xs"
+        >
+          <span className="block truncate" title={row.project_name}>
+            {row.project_name}
+          </span>
+          <span className="block text-xs font-normal text-muted tabular-nums">
             {row.project_code} · {formatNumber(toNumber(row.installed_capacity_mw) ?? 0, 'en', 1)} MW
           </span>
         </Link>
@@ -132,7 +137,11 @@ export default function AnalyticsPage() {
           {performance.isError ? (
             <ErrorState error={performance.error} onRetry={() => void performance.refetch()} />
           ) : performance.isLoading ? (
-            <Skeleton className="h-48 w-full" />
+            <div className="flex flex-col gap-3 p-4" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, i) => (
+                <Skeleton key={i} className="h-5 w-full" />
+              ))}
+            </div>
           ) : (
             <DataTable
               caption="Plant performance by project"

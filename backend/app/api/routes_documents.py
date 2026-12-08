@@ -170,9 +170,15 @@ async def upload_version(project_id: str, document_id: str, request: Request, fi
     return _envelope(payload, user, "upload_version")
 
 
+# Types the browser shows itself. Word and Excel are only downloaded.
+VIEWABLE_TYPES = {"application/pdf", "image/jpeg", "image/png"}
+
+
 @router.get("/{document_id}/versions/{version_id}/download")
-async def download_version(project_id: str, document_id: str, version_id: str, request: Request,
+async def download_version(project_id: str, document_id: str, version_id: str, request: Request, view: bool = False,
                            db: AsyncSession = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """The file of one version. With view=true it is read for display in the app (PDF and images only) and
+    audited as a view; otherwise it is served as an attachment and audited as a download."""
     project = await _get_visible_project(db, user, project_id)
     doc = await _document_of(db, project.id, document_id)
     try:
@@ -187,11 +193,15 @@ async def download_version(project_id: str, document_id: str, version_id: str, r
         content = await _service(db).read_version(version)
     except DocumentRejected as rejected:
         raise HTTPException(status_code=409, detail=str(rejected))
-    await _audit(db, request, user, doc, "DOCUMENT_DOWNLOADED", f"Downloaded version {version.version_number}",
-                 {"version": version.version_number})
-    headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(version.file_name)}",
-               "X-Content-SHA256": version.file_hash}
     media_type = version.mime_type or "application/octet-stream"
+    if view and media_type not in VIEWABLE_TYPES:
+        raise HTTPException(status_code=415, detail="Only PDF and image files can be viewed in HPMS; download it instead")
+    action, verb = ("DOCUMENT_VIEWED", "Viewed") if view else ("DOCUMENT_DOWNLOADED", "Downloaded")
+    await _audit(db, request, user, doc, action, f"{verb} version {version.version_number}",
+                 {"version": version.version_number})
+    disposition = "inline" if view else "attachment"
+    headers = {"Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(version.file_name)}",
+               "X-Content-SHA256": version.file_hash}
     await db.commit()
     return Response(content, media_type=media_type, headers=headers)
 

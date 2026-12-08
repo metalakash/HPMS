@@ -37,7 +37,7 @@ export default function EnergyFinancingPage() {
       header: 'Quarter',
       render: (q) => (
         <>
-          <span className="font-medium">
+          <span className="whitespace-nowrap font-medium">
             FY {q.fiscal_year} · {q.label}
           </span>
           <span className="block text-xs text-muted">
@@ -223,7 +223,11 @@ export default function EnergyFinancingPage() {
                 description="Energy share is hydropower loans plus energy bonds, over the bank's total loans six months earlier. Recorded quarters use the bank's own figures; projected quarters use the loan projection and the bond register."
               />
               {query.isLoading ? (
-                <Skeleton className="h-48 w-full" />
+                <div className="flex flex-col gap-3 p-4" aria-hidden="true">
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <Skeleton key={i} className="h-5 w-full" />
+                  ))}
+                </div>
               ) : (
                 <DataTable
                   caption="Energy financing against the regulatory minimum by fiscal quarter"

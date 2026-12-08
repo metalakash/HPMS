@@ -16,8 +16,12 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-      <div className="text-muted" aria-hidden="true">
-        {icon ?? <Inbox className="size-8" />}
+      {/* Callers pass icons at any size; the tile normalises them so every empty state matches. */}
+      <div
+        className="mb-1 grid size-12 place-items-center rounded-full bg-surface-2 text-muted ring-1 ring-line [&_svg]:size-6"
+        aria-hidden="true"
+      >
+        {icon ?? <Inbox />}
       </div>
       <p className="font-medium">{title}</p>
       {description && <p className="max-w-md text-sm text-muted">{description}</p>}
@@ -29,7 +33,12 @@ export function EmptyState({
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-      <AlertTriangle className="size-7 text-danger" aria-hidden="true" />
+      <div
+        className="mb-1 grid size-12 place-items-center rounded-full bg-danger-soft text-danger [&_svg]:size-6"
+        aria-hidden="true"
+      >
+        <AlertTriangle />
+      </div>
       <p className="font-medium">Couldn't load this data</p>
       <p className="max-w-md text-sm text-muted">{getErrorMessage(error)}</p>
       {onRetry && (

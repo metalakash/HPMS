@@ -137,6 +137,83 @@ export const handlers = [
       envelope([makeLoan()], { page: 1, page_size: pageSize, total_count: 31 }),
     );
   }),
+
+  // Invented figures, so the dashboard charts have something to draw
+  http.get('*/api/v1/analytics/portfolio/breakdown', () =>
+    HttpResponse.json(
+      envelope({
+        totals: group(null, 3, '210.0000', '6000000000.00', '3600000000.00', '3000000000.00'),
+        by_status: [
+          group('yet_to_start_drawdown', 1, '30.0000', '1000000000.00', '0.00', '0.00'),
+          group('under_construction', 1, '144.0000', '3000000000.00', '1800000000.00', '1800000000.00'),
+          group('under_operation', 1, '36.0000', '2000000000.00', '1800000000.00', '1200000000.00'),
+        ],
+        by_province: [
+          group('Gandaki', 2, '180.0000', '5000000000.00', '3600000000.00', '3000000000.00'),
+          group(null, 1, '30.0000', '1000000000.00', '0.00', '0.00'),
+        ],
+        top_exposures: [
+          {
+            project_id: 'p-2',
+            project_code: 'SBL-HPP-0002',
+            name_en: 'Kali Gandaki B',
+            name_np: 'कालीगण्डकी बी',
+            pipeline_status: 'under_construction',
+            installed_capacity_mw: '144.0000',
+            sanctioned_amount: '3000000000.00',
+            disbursed_amount: '1800000000.00',
+            outstanding_principal: '1800000000.00',
+          },
+        ],
+      }),
+    ),
+  ),
+  http.get('*/api/v1/analytics/position', () =>
+    HttpResponse.json(
+      envelope({
+        as_of: '2026-12-08',
+        data_as_of: '2026-12-07T18:00:00Z',
+        projects: 3,
+        figures: [
+          positionFigure('exposure', 'Outstanding exposure', '3000000000.00', 'npr', null),
+          positionFigure('asset_quality', 'Non-performing loans', '6.0', 'pct', 'red'),
+          positionFigure('covenants', 'Exposure in covenant breach', null, 'npr', null),
+        ],
+      }),
+    ),
+  ),
+  http.get('*/api/v1/loans/projection', () => HttpResponse.json(envelope({ quarters: [], projects: [] }))),
 ];
 
+function group(
+  key: string | null,
+  projects: number,
+  capacity_mw: string,
+  sanctioned_amount: string,
+  disbursed_amount: string,
+  outstanding_principal: string,
+) {
+  return { key, projects, capacity_mw, sanctioned_amount, disbursed_amount, outstanding_principal };
+}
+
 export const server = setupServer(...handlers);
+
+function positionFigure(
+  key: string,
+  label: string,
+  value: string | null,
+  unit: string,
+  status: string | null,
+) {
+  return {
+    key,
+    label,
+    value,
+    unit,
+    status,
+    thresholds: status ? { amber: '3', red: '5' } : null,
+    definition: `How ${label.toLowerCase()} is worked out.`,
+    details: [{ label: 'Overdue', value: '25000000.00', unit: 'npr' }],
+    coverage: { covered: value === null ? 0 : 2, of: 3, exposure_pct: value === null ? null : '80.0', note: null },
+  };
+}

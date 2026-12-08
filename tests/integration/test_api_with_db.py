@@ -353,3 +353,136 @@ async def test_analytics_project_detail_with_rls(api, db_session):
     # Malformed ID is 404
     r = await api.get("/api/v1/analytics/project/not-a-uuid", headers=maker)
     assert r.status_code == 404
+
+
+async def test_portfolio_breakdown_by_status_province_and_largest_exposure(api, db_session):
+    """Exposure split by pipeline status and province, in NPR, scoped like the rest of analytics."""
+    maker = await login(api, "maker", "maker123")
+    admin = await login(api, "admin", "admin123")
+
+    own_id = uuid.UUID((await api.post("/api/v1/projects", json=PROJECT, headers=maker)).json()["data"]["id"])
+    operating = Project(
+        project_code="BRK-2", name_en="Operating", name_np="सञ्चालन", province="Koshi",
+        installed_capacity_mw=Decimal("30"), project_stage="operation", pipeline_status="under_operation",
+        is_bank_financed=True,
+    )
+    no_province = Project(
+        project_code="BRK-3", name_en="Unplaced", name_np="अज्ञात", province=None,
+        installed_capacity_mw=Decimal("5"), project_stage="construction", pipeline_status="yet_to_start_drawdown",
+        is_bank_financed=True,
+    )
+    catalog = Project(
+        project_code="BRK-CATALOG", name_en="Catalog", name_np="Catalog", province="Koshi",
+        installed_capacity_mw=Decimal("500"), project_stage="feasibility", pipeline_status="proposal_under_pipeline",
+    )
+    db_session.add_all([operating, no_province, catalog])
+    await db_session.flush()
+    db_session.add_all([
+        LoanAccount(project_id=own_id, finacle_account_id="BRK-FIN-1", sanctioned_amount=Decimal("5000000"),
+                    disbursed_amount=Decimal("3000000"), outstanding_principal=Decimal("2500000")),
+        # A dollar facility counts at its stored rate
+        LoanAccount(project_id=operating.id, finacle_account_id="BRK-FIN-2", currency_code="USD",
+                    fx_rate_to_npr=Decimal("130"), sanctioned_amount=Decimal("100000"),
+                    disbursed_amount=Decimal("100000"), outstanding_principal=Decimal("80000")),
+        LoanAccount(project_id=catalog.id, finacle_account_id="BRK-FIN-3", sanctioned_amount=Decimal("99"),
+                    disbursed_amount=Decimal("99"), outstanding_principal=Decimal("99")),
+    ])
+    await db_session.flush()
+
+    r = await api.get("/api/v1/analytics/portfolio/breakdown", headers=admin)
+    assert r.status_code == 200, r.text
+    body = r.json()["data"]
+    assert body["totals"]["projects"] == 3  # without the catalog record
+    assert Decimal(body["totals"]["outstanding_principal"]) == Decimal("2500000") + Decimal("80000") * 130
+    assert Decimal(body["totals"]["capacity_mw"]) == Decimal("77.5")
+
+    # Lifecycle order, and the project with no loan still counts
+    assert [(g["key"], g["projects"]) for g in body["by_status"]] == [
+        ("yet_to_start_drawdown", 1), ("under_construction", 1), ("under_operation", 1),
+    ]
+    # Largest outstanding first, unrecorded province last
+    assert [g["key"] for g in body["by_province"]] == ["Koshi", "Gandaki", None]
+    # Only projects with something outstanding, largest first
+    assert [t["project_code"] for t in body["top_exposures"]] == ["BRK-2", "E2E-001"]
+    assert Decimal(body["top_exposures"][0]["outstanding_principal"]) == Decimal("10400000.00")
+
+    # A maker sees only their own project
+    r = await api.get("/api/v1/analytics/portfolio/breakdown", headers=maker)
+    body = r.json()["data"]
+    assert body["totals"]["projects"] == 1
+    assert [g["key"] for g in body["by_province"]] == ["Gandaki"]
+
+    # A guest sees an empty portfolio, not an error
+    guest = await extra_user(db_session, "guest2", UserRole.GUEST)
+    r = await api.get("/api/v1/analytics/portfolio/breakdown", headers=guest)
+    assert r.status_code == 200
+    body = r.json()["data"]
+    assert body["totals"]["projects"] == 0
+    assert body["by_status"] == [] and body["by_province"] == [] and body["top_exposures"] == []
+
+
+async def test_portfolio_position_figures_scoped_and_in_npr(api, db_session):
+    """The dashboard's headline figures: in NPR, from the latest covenant result, scoped like analytics."""
+    from backend.app.models.operations import CovenantHistory
+
+    maker = await login(api, "maker", "maker123")
+    admin = await login(api, "admin", "admin123")
+
+    own_id = uuid.UUID((await api.post("/api/v1/projects", json=PROJECT, headers=maker)).json()["data"]["id"])
+    operating = Project(
+        project_code="POS-2", name_en="Operating", name_np="सञ्चालन", province="Koshi",
+        installed_capacity_mw=Decimal("30"), project_stage="operation", pipeline_status="under_operation",
+        is_bank_financed=True,
+    )
+    catalog = Project(
+        project_code="POS-CATALOG", name_en="Catalog", name_np="Catalog", province="Koshi",
+        installed_capacity_mw=Decimal("500"), project_stage="feasibility", pipeline_status="proposal_under_pipeline",
+    )
+    db_session.add_all([operating, catalog])
+    await db_session.flush()
+    db_session.add_all([
+        LoanAccount(project_id=own_id, finacle_account_id="POS-FIN-1", sanctioned_amount=Decimal("5000000"),
+                    disbursed_amount=Decimal("3000000"), outstanding_principal=Decimal("2500000"),
+                    nrb_classification="Pass "),
+        # A dollar facility counts at its stored rate, and its classification is read case-blind
+        LoanAccount(project_id=operating.id, finacle_account_id="POS-FIN-2", currency_code="USD",
+                    fx_rate_to_npr=Decimal("130"), sanctioned_amount=Decimal("100000"),
+                    disbursed_amount=Decimal("100000"), outstanding_principal=Decimal("80000"),
+                    overdue_principal=Decimal("1000"), nrb_classification="SUBSTANDARD"),
+        LoanAccount(project_id=catalog.id, finacle_account_id="POS-FIN-3", sanctioned_amount=Decimal("99"),
+                    disbursed_amount=Decimal("99"), outstanding_principal=Decimal("99")),
+        # An older breach is superseded by the latest result
+        CovenantHistory(project_id=operating.id, quarter_ad="2082-83-Q4", dscr_value=Decimal("0.9"),
+                        dscr_status="breached"),
+        CovenantHistory(project_id=operating.id, quarter_ad="2083-84-Q1", dscr_value=Decimal("1.4"),
+                        dscr_status="compliant", icr_status="breached"),
+    ])
+    await db_session.flush()
+
+    r = await api.get("/api/v1/analytics/position", headers=admin)
+    assert r.status_code == 200, r.text
+    body = r.json()["data"]
+    assert body["projects"] == 2  # without the catalog record
+    figures = {f["key"]: f for f in body["figures"]}
+    assert list(figures) == ["exposure", "asset_quality", "covenants", "construction_delay", "concentration"]
+
+    usd = Decimal("80000") * 130
+    assert Decimal(figures["exposure"]["value"]) == Decimal("2500000") + usd
+    assert Decimal(figures["asset_quality"]["value"]) == (usd / (usd + 2500000) * 100).quantize(Decimal("0.1"))
+    assert figures["asset_quality"]["status"] == "red"
+    assert figures["asset_quality"]["thresholds"] == {"amber": "3", "red": "5"}
+    assert Decimal(figures["covenants"]["value"]) == usd  # breached on ICR in the latest quarter
+    assert figures["covenants"]["coverage"]["covered"] == 1 and figures["covenants"]["coverage"]["of"] == 2
+    assert figures["covenants"]["definition"]
+
+    # A maker sees only their own project
+    body = (await api.get("/api/v1/analytics/position", headers=maker)).json()["data"]
+    assert body["projects"] == 1
+    assert Decimal(body["figures"][0]["value"]) == Decimal("2500000")
+
+    # A guest sees an empty portfolio, not an error
+    guest = await extra_user(db_session, "guest3", UserRole.GUEST)
+    r = await api.get("/api/v1/analytics/position", headers=guest)
+    assert r.status_code == 200
+    body = r.json()["data"]
+    assert body["projects"] == 0 and all(f["status"] is None for f in body["figures"])

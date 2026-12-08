@@ -79,10 +79,15 @@ export default function LoginPage() {
   const errorText = notice || (activeError.isError ? getErrorMessage(activeError.error) : '');
 
   return (
-    <main className="flex min-h-full items-center justify-center px-4 py-12">
+    <main className="flex min-h-full items-center justify-center bg-[radial-gradient(ellipse_80%_50%_at_50%_0%,var(--color-primary-soft),transparent)] px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-2 text-center">
-          <Droplets className="size-10 text-primary" aria-hidden="true" />
+          <span
+            className="mb-2 grid size-12 place-items-center rounded-xl bg-primary text-primary-fg shadow-pop"
+            aria-hidden="true"
+          >
+            <Droplets className="size-6" />
+          </span>
           <h1 className="text-h2 font-semibold">Sign in to HPMS</h1>
           <p className="text-sm text-muted">
             {challenge
@@ -92,13 +97,13 @@ export default function LoginPage() {
         </div>
         <form
           onSubmit={challenge ? onVerify : onSubmit}
-          className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-6"
+          className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6 shadow-pop sm:p-8"
           noValidate
         >
           {errorText && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md bg-danger-soft p-3 text-sm text-danger"
+              className="flex items-start gap-2 rounded-md bg-danger-soft p-3 text-sm text-danger ring-1 ring-inset ring-current/15"
             >
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {errorText}
@@ -107,7 +112,7 @@ export default function LoginPage() {
 
           {challenge ? (
             <>
-              <div className="flex items-center gap-2 text-sm text-muted">
+              <div className="flex items-center gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm text-muted">
                 <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
                 Signing in as {username.trim()}
               </div>

@@ -8,6 +8,9 @@ const NEXT_THEME: Record<ThemePreference, ThemePreference> = {
 };
 const THEME_ICON = { light: Sun, dark: Moon, system: Monitor };
 
+// Matches the header's other icon buttons.
+const quietButton = 'rounded-md text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg';
+
 export function ThemeToggle() {
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
@@ -18,7 +21,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(NEXT_THEME[theme])}
-      className="rounded-md p-2 hover:bg-surface-2"
+      className={`${quietButton} inline-flex size-8 items-center justify-center`}
       aria-label={label}
       title={label}
     >
@@ -36,7 +39,7 @@ export function LanguageToggle() {
     <button
       type="button"
       onClick={() => setLanguage(next)}
-      className="rounded-md px-2 py-1.5 text-sm font-medium hover:bg-surface-2"
+      className={`${quietButton} inline-flex h-8 items-center px-2.5 text-sm font-medium`}
       aria-label={next === 'ne' ? 'Switch to Nepali' : 'Switch to English'}
       lang={next}
     >

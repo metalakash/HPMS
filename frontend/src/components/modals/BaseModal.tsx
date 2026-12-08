@@ -63,11 +63,11 @@ export function BaseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="presentation"
     >
       {/* Backdrop overlay */}
-      <div className="absolute inset-0 bg-black/50 dark:bg-black/70" aria-hidden="true" />
+      <div className="absolute inset-0 bg-overlay backdrop-blur-[2px] motion-safe:animate-fade-in" aria-hidden="true" />
 
       {/* Modal content */}
       <div
@@ -77,16 +77,16 @@ export function BaseModal({
         aria-labelledby={title ? 'modal-title' : undefined}
         aria-describedby={description ? 'modal-description' : undefined}
         className={cn(
-          'relative z-10 rounded-lg border border-line bg-surface shadow-xl',
-          'animate-in fade-in zoom-in duration-200',
+          'relative z-10 rounded-xl border border-line bg-surface shadow-dialog',
+          'motion-safe:animate-dialog-in',
           'max-h-[90vh] overflow-y-auto',
           SIZE_CLASSES[size],
         )}
       >
         {/* Header */}
         {title && (
-          <div className="flex items-start justify-between border-b border-line px-6 py-4">
-            <div>
+          <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+            <div className="min-w-0">
               <h2
                 id="modal-title"
                 className="text-lg font-semibold leading-6 text-fg"
@@ -105,10 +105,10 @@ export function BaseModal({
             <button
               type="button"
               onClick={onClose}
-              className="ml-4 inline-flex rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg"
+              className="-mr-1.5 inline-flex shrink-0 rounded-md p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-fg"
               aria-label="Close modal"
             >
-              <X className="size-5" />
+              <X className="size-5" aria-hidden="true" />
             </button>
           </div>
         )}
@@ -120,7 +120,7 @@ export function BaseModal({
 
         {/* Footer */}
         {footer && (
-          <div className="border-t border-line px-6 py-4">
+          <div className="rounded-b-xl border-t border-line bg-surface-2/50 px-6 py-4">
             {footer}
           </div>
         )}

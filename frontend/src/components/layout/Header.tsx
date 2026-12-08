@@ -6,6 +6,17 @@ import { useUIStore } from '@/store/useUIStore';
 import { NotificationBell } from './NotificationBell';
 import { LanguageToggle, ThemeToggle } from './Toggles';
 
+/** Shared look for the header's icon-only buttons: one size, quiet until hovered. */
+const headerIconButton =
+  'inline-flex size-8 items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg';
+
+function initials(name: string | undefined): string {
+  if (!name) return '';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
+  return letters.map((part) => Array.from(part)[0] ?? '').join('').toUpperCase();
+}
+
 export function Header() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -21,12 +32,14 @@ export function Header() {
     navigate('/login', { replace: true });
   };
 
+  const displayName = user?.full_name ?? user?.username;
+
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-surface px-4">
+    <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-surface px-4 sm:px-6">
       <button
         type="button"
         onClick={() => setSidebarOpen(true)}
-        className="rounded-md p-2 hover:bg-surface-2 lg:hidden"
+        className={`${headerIconButton} -ml-1.5 lg:hidden`}
         aria-label="Open navigation"
         aria-controls="app-sidebar"
         aria-expanded={sidebarOpen}
@@ -37,14 +50,23 @@ export function Header() {
       <LanguageToggle />
       <ThemeToggle />
       <NotificationBell />
-      <div className="ml-2 hidden text-right sm:block">
-        <p className="text-sm font-medium leading-tight">{user?.full_name ?? user?.username}</p>
-        <p className="text-xs text-muted">{user?.roles.join(', ')}</p>
+      <span className="mx-2 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
+      <div className="hidden items-center gap-2.5 sm:flex">
+        <span
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-2xs font-semibold text-primary"
+          aria-hidden="true"
+        >
+          {initials(displayName)}
+        </span>
+        <div className="text-left">
+          <p className="text-[13px] font-medium leading-tight">{displayName}</p>
+          <p className="text-2xs text-muted">{user?.roles.join(', ')}</p>
+        </div>
       </div>
       <button
         type="button"
         onClick={() => void handleLogout()}
-        className="rounded-md p-2 hover:bg-surface-2"
+        className={`${headerIconButton} ml-1`}
         aria-label="Sign out"
         title="Sign out"
       >

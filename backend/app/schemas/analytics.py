@@ -1,5 +1,6 @@
 """Analytics and reporting schemas."""
 
+from datetime import date, datetime
 from typing import Optional
 from pydantic import BaseModel, Field
 from decimal import Decimal
@@ -48,3 +49,103 @@ class ProjectAnalyticsResponse(BaseModel):
     class Config:
         strict = True
         json_encoders = {Decimal: str}
+
+
+class ExposureGroup(BaseModel):
+    """Projects and their loan exposure in one group of the portfolio (a pipeline status or a province)."""
+
+    key: Optional[str] = Field(None, description="The group: a pipeline status, or a province (null when not recorded)")
+    projects: int = Field(description="Bank-financed projects in the group")
+    capacity_mw: Decimal = Field(description="Sum of installed capacity")
+    sanctioned_amount: Decimal = Field(description="Sanctioned, in NPR")
+    disbursed_amount: Decimal = Field(description="Disbursed, in NPR")
+    outstanding_principal: Decimal = Field(description="Outstanding principal, in NPR")
+
+    class Config:
+        json_encoders = {Decimal: str}
+
+
+class ProjectExposure(BaseModel):
+    """One project's loan exposure, for the largest-exposures list."""
+
+    project_id: str
+    project_code: str
+    name_en: str
+    name_np: Optional[str] = None
+    pipeline_status: str
+    installed_capacity_mw: Decimal
+    sanctioned_amount: Decimal
+    disbursed_amount: Decimal
+    outstanding_principal: Decimal
+
+    class Config:
+        json_encoders = {Decimal: str}
+
+
+class PortfolioBreakdownResponse(BaseModel):
+    """The bank's portfolio split by pipeline status and province, with its largest exposures."""
+
+    totals: ExposureGroup = Field(description="The whole portfolio the viewer can see (key is null)")
+    by_status: list[ExposureGroup] = Field(description="By pipeline status, in lifecycle order")
+    by_province: list[ExposureGroup] = Field(description="By province, largest outstanding first; unrecorded last")
+    top_exposures: list[ProjectExposure] = Field(description="Largest outstanding principal first")
+
+    class Config:
+        json_encoders = {Decimal: str}
+
+
+class PositionDetail(BaseModel):
+    """A supporting number under a headline figure."""
+
+    label: str
+    value: Optional[Decimal] = None
+    unit: str = Field(description="npr, pct, ratio, months or count")
+
+    class Config:
+        json_encoders = {Decimal: str}
+
+
+class PositionThresholds(BaseModel):
+    amber: Decimal
+    red: Decimal
+
+    class Config:
+        json_encoders = {Decimal: str}
+
+
+class PositionCoverage(BaseModel):
+    """How much of the portfolio the figure could be calculated for."""
+
+    covered: int = Field(description="Projects the figure could be calculated for")
+    of: int = Field(description="Projects the figure applies to")
+    exposure_pct: Optional[Decimal] = Field(None, description="Their share of the relevant outstanding exposure")
+    note: Optional[str] = None
+
+    class Config:
+        json_encoders = {Decimal: str}
+
+
+class PositionFigure(BaseModel):
+    """One headline figure of the portfolio's position."""
+
+    key: str
+    label: str
+    value: Optional[Decimal] = Field(None, description="Null when the data to calculate it is missing")
+    unit: str = Field(description="npr, pct, ratio, months or count")
+    status: Optional[str] = Field(None, description="green, amber or red; null when it has no threshold or no value")
+    thresholds: Optional[PositionThresholds] = Field(None, description="Where amber and red start (higher is worse)")
+    definition: str
+    details: list[PositionDetail]
+    coverage: PositionCoverage
+
+    class Config:
+        json_encoders = {Decimal: str}
+
+
+class PortfolioPositionResponse(BaseModel):
+    """The headline figures for the bank-financed projects the viewer may see."""
+
+    as_of: date
+    data_as_of: Optional[datetime] = Field(None, description="Latest core banking sync among the loan accounts")
+    projects: int
+    figures: list[PositionFigure]

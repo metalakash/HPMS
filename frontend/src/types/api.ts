@@ -559,6 +559,77 @@ export interface CovenantCalculation {
 
 // ---- Portfolio views (analytics, maintenance, admin)
 
+// --- Portfolio breakdown (GET /api/v1/analytics/portfolio/breakdown) ---
+
+/** Projects and loan exposure in one group: a pipeline status, a province, or the whole book. */
+export interface ExposureGroup {
+  /** The pipeline status or province; null for the totals and for projects with no province recorded. */
+  key: string | null;
+  projects: number;
+  capacity_mw: DecimalString;
+  sanctioned_amount: DecimalString;
+  disbursed_amount: DecimalString;
+  outstanding_principal: DecimalString;
+}
+
+export interface ProjectExposure {
+  project_id: string;
+  project_code: string;
+  name_en: string;
+  name_np: string | null;
+  pipeline_status: string;
+  installed_capacity_mw: DecimalString;
+  sanctioned_amount: DecimalString;
+  disbursed_amount: DecimalString;
+  outstanding_principal: DecimalString;
+}
+
+export interface PortfolioBreakdown {
+  totals: ExposureGroup;
+  /** In lifecycle order. */
+  by_status: ExposureGroup[];
+  /** Largest outstanding first; projects with no province recorded last. */
+  by_province: ExposureGroup[];
+  /** Largest outstanding first, at most ten. */
+  top_exposures: ProjectExposure[];
+}
+
+// --- Portfolio position (GET /api/v1/analytics/position) ---
+
+/** npr: rupees · pct: percent · ratio: times · months · count */
+export type PositionUnit = 'npr' | 'pct' | 'ratio' | 'months' | 'count';
+export type PositionStatus = 'green' | 'amber' | 'red';
+
+export interface PositionDetail {
+  label: string;
+  value: DecimalString | number | null;
+  unit: PositionUnit;
+}
+
+/** One headline figure, with its status, what it covers and how it is defined. */
+export interface PositionFigure {
+  key: string;
+  label: string;
+  /** Null when the data to calculate it is missing. */
+  value: DecimalString | null;
+  unit: PositionUnit;
+  /** Null when the figure has no thresholds or no value. */
+  status: PositionStatus | null;
+  /** Where amber and red start; higher is worse. */
+  thresholds: { amber: DecimalString; red: DecimalString } | null;
+  definition: string;
+  details: PositionDetail[];
+  coverage: { covered: number; of: number; exposure_pct: DecimalString | null; note: string | null };
+}
+
+export interface PortfolioPosition {
+  as_of: string;
+  /** Latest core banking sync among the loan accounts. */
+  data_as_of: string | null;
+  projects: number;
+  figures: PositionFigure[];
+}
+
 export interface PerformanceRow {
   project_id: string;
   project_code: string;

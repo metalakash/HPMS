@@ -21,7 +21,7 @@ export function Pagination({
       aria-label="Pagination"
       className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-sm"
     >
-      <p className="text-muted">
+      <p className="tabular-nums text-muted">
         {from}–{to} of {totalCount}
       </p>
       <div className="flex items-center gap-2">
@@ -34,7 +34,7 @@ export function Pagination({
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
         </Button>
-        <span aria-current="page">
+        <span aria-current="page" className="tabular-nums text-muted">
           Page {page} of {totalPages}
         </span>
         <Button

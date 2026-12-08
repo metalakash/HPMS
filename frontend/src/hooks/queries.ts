@@ -183,6 +183,14 @@ export function useEnergyFinancing() {
   return useQuery({ queryKey: ['portfolio', 'energy-financing'], queryFn: portfolioApi.energyFinancing });
 }
 
+export function usePortfolioBreakdown() {
+  return useQuery({ queryKey: ['portfolio', 'breakdown'], queryFn: portfolioApi.breakdown });
+}
+
+export function usePortfolioPosition() {
+  return useQuery({ queryKey: ['portfolio', 'position'], queryFn: portfolioApi.position });
+}
+
 export function useLoanProjection() {
   return useQuery({ queryKey: ['portfolio', 'projection'], queryFn: portfolioApi.projection });
 }

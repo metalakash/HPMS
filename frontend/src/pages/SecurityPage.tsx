@@ -39,7 +39,7 @@ function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => void })
         Save these backup codes somewhere safe. Each one signs you in once if you lose your authenticator. They
         are shown <strong>only now</strong>.
       </p>
-      <ul className="grid grid-cols-2 gap-2 rounded-md bg-surface-2 p-3 font-mono text-sm">
+      <ul className="grid grid-cols-2 gap-2 rounded-md border border-line bg-surface-2 p-3 font-mono text-sm tracking-wide sm:max-w-md">
         {codes.map((c) => (
           <li key={c}>{c}</li>
         ))}
@@ -110,6 +110,7 @@ function EnableFlow({ onEnabled }: { onEnabled: () => void }) {
       )}
       <Input
         label="6-digit code"
+        className="max-w-48"
         name="code"
         inputMode="numeric"
         autoComplete="one-time-code"
@@ -170,7 +171,7 @@ function ManageFlow({ backupCodesAvailable, onDisabled }: { backupCodesAvailable
       </div>
       {confirming && (
         <form
-          className="flex max-w-xs flex-col gap-3 rounded-md border border-line p-3"
+          className="flex max-w-sm flex-col gap-3 rounded-md border border-line bg-surface-2 p-4"
           onSubmit={(e) => {
             e.preventDefault();
             disable.mutate(code.trim());

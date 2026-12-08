@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Upload } from 'lucide-react';
+import { AlertTriangle, Info, Upload } from 'lucide-react';
 import { BaseModal } from './BaseModal';
-import { Spinner } from '@/components/common/Spinner';
+import { Button } from '@/components/common/Button';
+import { cn } from '@/utils/cn';
 import type { JustificationModalProps, JustificationData } from '@/types/modal';
 
 const MIN_REASON_LENGTH = 20;
@@ -15,7 +16,7 @@ export function JustificationModal({
   isOpen,
   onClose,
   entityType,
-  entityId,
+  // entityId is part of the props contract but not shown: the action and entity type identify the change
   actionName,
   isLoading = false,
   onSubmit,
@@ -68,25 +69,17 @@ export function JustificationModal({
     }
   };
 
+  // Shown as invalid only once something has been typed, not on an untouched form
+  const showInvalid = !isReasonValid && reasonLength > 0;
+
   const footer = (
-    <div className="flex gap-3 justify-end">
-      <button
-        type="button"
-        onClick={onClose}
-        disabled={isLoading}
-        className="px-4 py-2 rounded-lg border border-line text-sm font-medium text-fg hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-      >
+    <div className="flex flex-wrap justify-end gap-2">
+      <Button variant="secondary" onClick={onClose} disabled={isLoading}>
         Cancel
-      </button>
-      <button
-        type="submit"
-        form="justification-form"
-        disabled={!isFormValid || isLoading}
-        className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium flex items-center gap-2 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-      >
-        {isLoading && <Spinner size="sm" />}
+      </Button>
+      <Button type="submit" form="justification-form" disabled={!isFormValid} loading={isLoading}>
         Submit for Approval
-      </button>
+      </Button>
     </div>
   );
 
@@ -101,15 +94,11 @@ export function JustificationModal({
     >
       <form id="justification-form" onSubmit={handleSubmit} className="space-y-4">
         {/* Action metadata (read-only) */}
-        <div className="rounded-lg bg-surface-2 p-3 space-y-2 text-sm">
-          <div>
-            <span className="text-muted">Action:</span>
-            <span className="ml-2 font-medium text-fg">{actionName}</span>
-          </div>
-          <div>
-            <span className="text-muted">Entity Type:</span>
-            <span className="ml-2 font-medium text-fg">{entityType}</span>
-          </div>
+        <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 rounded-md bg-surface-2 p-3 text-sm">
+          <span className="text-muted">Action:</span>
+          <span className="font-medium text-fg">{actionName}</span>
+          <span className="text-muted">Entity Type:</span>
+          <span className="font-medium text-fg">{entityType}</span>
         </div>
 
         {children}
@@ -118,7 +107,7 @@ export function JustificationModal({
         <div className="space-y-2">
           <label htmlFor="reason" className="block text-sm font-medium text-fg">
             Justification
-            <span className="text-danger ml-1" aria-label="required">*</span>
+            <span className="ml-1 text-danger" aria-hidden="true">*</span>
           </label>
           <textarea
             id="reason"
@@ -129,15 +118,19 @@ export function JustificationModal({
             }}
             placeholder="Explain the reason for this change. Include relevant details, correspondence, or references..."
             rows={5}
-            className={`w-full px-3 py-2 rounded-lg border bg-surface text-fg placeholder-muted transition-colors ${
-              isReasonValid
-                ? 'border-line focus:border-primary focus:ring-1 focus:ring-primary'
-                : 'border-danger focus:border-danger focus:ring-1 focus:ring-danger/50'
-            }`}
-            aria-invalid={!isReasonValid && reasonLength > 0}
+            aria-required="true"
+            aria-describedby="reason-count"
+            className={cn(
+              'w-full rounded-md border bg-surface px-3 py-2 text-sm text-fg placeholder:text-muted transition-colors',
+              showInvalid ? 'border-danger' : 'border-line focus:border-primary',
+            )}
+            aria-invalid={showInvalid}
           />
           <div className="flex items-center justify-between text-xs">
-            <span className={`text-muted ${reasonLength < MIN_REASON_LENGTH ? 'text-danger' : 'text-success'}`}>
+            <span
+              id="reason-count"
+              className={cn('tabular-nums', isReasonValid ? 'text-success' : showInvalid ? 'text-danger' : 'text-muted')}
+            >
               {reasonLength} / {MIN_REASON_LENGTH} characters
             </span>
             {isReasonValid && <span className="text-success">✓ Valid</span>}
@@ -155,14 +148,15 @@ export function JustificationModal({
               id="document"
               onChange={handleFileChange}
               disabled={isLoading}
-              className="sr-only"
+              className="peer sr-only"
               accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png"
             />
+            {/* The input is visually hidden, so the drop zone shows its keyboard focus */}
             <label
               htmlFor="document"
-              className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-dashed border-line cursor-pointer hover:border-primary hover:bg-surface-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-line px-4 py-3 transition-colors hover:border-primary hover:bg-surface-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
             >
-              <Upload className="size-4 text-muted" />
+              <Upload className="size-4 text-muted" aria-hidden="true" />
               <span className="text-sm text-fg">
                 {documentFile ? `Selected: ${documentFile.name}` : 'Click to upload or drag and drop'}
               </span>
@@ -175,15 +169,19 @@ export function JustificationModal({
 
         {/* Error message */}
         {error && (
-          <div className="rounded-lg bg-danger/10 p-3 text-sm text-danger">
-            {error}
+          <div role="alert" className="flex items-start gap-2 rounded-md bg-danger-soft p-3 text-sm text-danger">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </div>
         )}
 
         {/* Info message */}
-        <div className="rounded-lg bg-info/10 p-3 text-sm text-info">
-          <p className="font-medium">Note:</p>
-          <p className="mt-1">This action will be logged and require approval from an authorized checker. All details will be recorded in the audit trail.</p>
+        <div className="flex items-start gap-2 rounded-md bg-primary-soft p-3 text-sm text-fg">
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+          <div>
+            <p className="font-medium">Note:</p>
+            <p className="mt-1">This action will be logged and require approval from an authorized checker. All details will be recorded in the audit trail.</p>
+          </div>
         </div>
       </form>
     </BaseModal>

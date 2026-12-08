@@ -57,7 +57,7 @@ GROUPS = {"shareholders": ShareholdingHierarchy, "collateral": CollateralItem, "
 COST_KINDS = ("original_dpr", "revised", "current")
 LOAN_AGGREGATES = ("sum", "min", "max", "max_years", "worst", "rate_text")
 VIRTUAL = {("consortium", "member_names")}
-CHANNELS = ("bank_entry", "cbs_sync", "template_upload", "portal")
+CHANNELS = ("bank_entry", "cbs_sync", "template_upload", "portal", "gov_source")
 NRB_ORDER = ("pass", "watchlist", "substandard", "doubtful", "loss")
 
 # Columns with a change request of their own: written there, never through the profile

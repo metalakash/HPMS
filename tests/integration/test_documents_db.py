@@ -82,6 +82,27 @@ async def test_an_admin_files_a_document_and_gets_the_same_bytes_back(api, db_se
     assert actions == ["DOCUMENT_FILED", "DOCUMENT_DOWNLOADED"]
 
 
+async def test_a_pdf_is_viewed_inline_and_audited_as_a_view_but_word_and_excel_are_only_downloaded(
+        api, db_session, project):
+    admin = await login(api, "admin")
+    doc = (await file_letter(api, project, admin)).json()["data"]
+    url = f"/api/v1/projects/{project.id}/documents/{doc['id']}/versions/{doc['current_version']['id']}/download"
+    viewed = await api.get(url, params={"view": "true"}, headers=admin)
+    assert viewed.status_code == 200 and viewed.content == PDF
+    assert viewed.headers["content-disposition"].startswith("inline;")
+    assert viewed.headers["content-type"] == "application/pdf"
+
+    sheet = (await file_letter(api, project, admin, content=b"PK\x03\x04" + b"0" * 32, name="model.xlsx")).json()["data"]
+    refused = await api.get(
+        f"/api/v1/projects/{project.id}/documents/{sheet['id']}/versions/{sheet['current_version']['id']}/download",
+        params={"view": "true"}, headers=admin)
+    assert refused.status_code == 415 and "download it instead" in refused.json()["detail"]
+
+    actions = (await db_session.execute(
+        select(AuditLog.action_performed).where(AuditLog.entity_type == "DOCUMENT").order_by(AuditLog.id))).scalars().all()
+    assert actions == ["DOCUMENT_FILED", "DOCUMENT_VIEWED", "DOCUMENT_FILED"]
+
+
 async def test_a_new_version_keeps_the_old_one(api, project):
     admin = await login(api, "admin")
     doc = (await file_letter(api, project, admin)).json()["data"]

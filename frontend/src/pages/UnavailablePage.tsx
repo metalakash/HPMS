@@ -17,9 +17,13 @@ export default function UnavailablePage({
   return (
     <>
       <PageHeader title={title} description={description} />
-      <Card>
+      <Card className="border-dashed">
         <EmptyState
-          icon={<Construction className="size-8" />}
+          icon={
+            <span className="flex size-12 items-center justify-center rounded-full bg-warning-soft text-warning">
+              <Construction className="size-6" />
+            </span>
+          }
           title="Coming in Task 6.2"
           description="This screen needs API endpoints that the backend does not expose yet."
         />

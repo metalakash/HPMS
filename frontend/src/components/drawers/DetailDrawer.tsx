@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { X } from 'lucide-react';
+import { Spinner } from '@/components/common/Spinner';
 import { cn } from '@/utils/cn';
 import type { DetailDrawerProps } from '@/types/modal';
 
@@ -55,7 +56,7 @@ export function DetailDrawer({
     <div className="fixed inset-0 z-50 flex" role="presentation">
       {/* Backdrop overlay */}
       <div
-        className="absolute inset-0 bg-black/50 dark:bg-black/70"
+        className="absolute inset-0 bg-overlay backdrop-blur-[2px] motion-safe:animate-fade-in"
         aria-hidden="true"
       />
 
@@ -66,35 +67,35 @@ export function DetailDrawer({
         aria-modal="true"
         aria-labelledby="drawer-title"
         className={cn(
-          'relative z-10 ml-auto flex h-full w-full flex-col bg-surface',
-          'max-w-md shadow-xl',
-          'animate-in slide-in-from-right duration-300',
+          'relative z-10 ml-auto flex h-full w-full flex-col border-l border-line bg-surface',
+          'max-w-md shadow-dialog',
+          'motion-safe:animate-drawer-in',
           'sm:max-w-lg',
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+        <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
           <h2
             id="drawer-title"
-            className="text-lg font-semibold text-fg"
+            className="min-w-0 text-lg font-semibold text-fg"
           >
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg"
+            className="-mr-1.5 inline-flex shrink-0 rounded-md p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-fg"
             aria-label="Close drawer"
           >
-            <ChevronLeft className="size-5" />
+            <X className="size-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Body - scrollable */}
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full border-2 border-muted border-t-primary h-8 w-8" />
+            <div className="flex items-center justify-center py-8 text-primary">
+              <Spinner />
             </div>
           ) : (
             children
@@ -103,7 +104,7 @@ export function DetailDrawer({
 
         {/* Footer */}
         {footer && (
-          <div className="border-t border-line px-6 py-4">
+          <div className="border-t border-line bg-surface-2/50 px-6 py-4">
             {footer}
           </div>
         )}

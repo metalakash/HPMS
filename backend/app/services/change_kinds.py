@@ -58,8 +58,8 @@ def bank_wide_kinds() -> List[str]:
 def _load() -> None:
     # Kinds register themselves on import; imported here so the mutation service needs no list of them
     from backend.app.services import (  # noqa: F401
-        bank_import, budget_changes, fx_changes, profile_changes, projection_changes, registry_changes,
-        settings_changes,
+        bank_import, budget_changes, fx_changes, official_values, profile_changes, projection_changes,
+        registry_changes, settings_changes,
     )
 
 

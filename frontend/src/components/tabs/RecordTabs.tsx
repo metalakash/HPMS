@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { Card, CardBody, CardHeader } from '@/components/common/Card';
+import { Card, CardHeader } from '@/components/common/Card';
 import { DataTable, type Column } from '@/components/common/DataTable';
 import { Input, Select } from '@/components/common/Field';
 import { EmptyState } from '@/components/common/States';
@@ -122,9 +122,7 @@ export function InsuranceTab({ projectId }: { projectId: string }) {
             description={`Policies expiring within ${EXPIRY_WARNING_DAYS} days are flagged`}
             actions={<Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Add policy</Button>}
           />
-          <CardBody>
-            <DataTable caption="Insurance policies" columns={columns} rows={policies} rowKey={(p) => p.id} empty={<EmptyState title="No insurance policies recorded" />} />
-          </CardBody>
+          <DataTable caption="Insurance policies" columns={columns} rows={policies} rowKey={(p) => p.id} empty={<EmptyState title="No insurance policies recorded" />} />
           {adding && <AddPolicyModal projectId={projectId} onClose={() => setAdding(false)} />}
           {editing && (
             <BaseModal
@@ -182,8 +180,8 @@ function AddEsiaModal({ projectId, onClose }: { projectId: string; onClose: () =
         <Input label="Monitoring date" type="date" max={today()} value={form.monitoring_date_ad} onChange={(e) => set('monitoring_date_ad', e.target.value)} />
         <Input label="Parameter" placeholder="Water quality, noise, biodiversity, resettlement" value={form.parameter} onChange={(e) => set('parameter', e.target.value)} />
         <Select label="Compliance" className="sm:col-span-2" value={form.compliance_status} onChange={(e) => set('compliance_status', e.target.value)} options={['compliant', 'observation', 'non_compliant'].map((s) => ({ value: s, label: humanize(s) }))} />
-        <label className="flex flex-col gap-1 text-sm sm:col-span-2">Finding<textarea className="rounded-md border border-border p-2" rows={3} value={form.finding} onChange={(e) => set('finding', e.target.value)} /></label>
-        <label className="flex flex-col gap-1 text-sm sm:col-span-2">Corrective action<textarea className="rounded-md border border-border p-2" rows={2} value={form.corrective_action} onChange={(e) => set('corrective_action', e.target.value)} /></label>
+        <label className="flex flex-col gap-1 text-sm sm:col-span-2">Finding<textarea className="rounded-md border border-line bg-surface p-2 text-sm text-fg" rows={3} value={form.finding} onChange={(e) => set('finding', e.target.value)} /></label>
+        <label className="flex flex-col gap-1 text-sm sm:col-span-2">Corrective action<textarea className="rounded-md border border-line bg-surface p-2 text-sm text-fg" rows={2} value={form.corrective_action} onChange={(e) => set('corrective_action', e.target.value)} /></label>
       </div>
       <FormError error={save.error} />
     </BaseModal>
@@ -205,9 +203,7 @@ export function EsiaTab({ projectId }: { projectId: string }) {
       {(records) => (
         <Card>
           <CardHeader title="ESIA monitoring" description="Environmental and social monitoring results" actions={<Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Record result</Button>} />
-          <CardBody>
-            <DataTable caption="ESIA monitoring" columns={columns} rows={records} rowKey={(r) => r.id} empty={<EmptyState title="No monitoring results recorded" />} />
-          </CardBody>
+          <DataTable caption="ESIA monitoring" columns={columns} rows={records} rowKey={(r) => r.id} empty={<EmptyState title="No monitoring results recorded" />} />
           {adding && <AddEsiaModal projectId={projectId} onClose={() => setAdding(false)} />}
         </Card>
       )}
@@ -248,7 +244,7 @@ function AddCommunityModal({ projectId, onClose }: { projectId: string; onClose:
         <Select label="Type" value={form.engagement_type} onChange={(e) => set('engagement_type', e.target.value)} options={[{ value: 'grievance', label: 'Grievance' }, { value: 'consultation', label: 'Consultation' }]} />
         <Input label="Date" type="date" max={today()} value={form.engagement_date_ad} onChange={(e) => set('engagement_date_ad', e.target.value)} />
         <Input label="Stakeholder group (optional)" className="sm:col-span-2" value={form.stakeholder_group} onChange={(e) => set('stakeholder_group', e.target.value)} />
-        <label className="flex flex-col gap-1 text-sm sm:col-span-2">Summary<textarea className="rounded-md border border-border p-2" rows={3} value={form.summary} onChange={(e) => set('summary', e.target.value)} /></label>
+        <label className="flex flex-col gap-1 text-sm sm:col-span-2">Summary<textarea className="rounded-md border border-line bg-surface p-2 text-sm text-fg" rows={3} value={form.summary} onChange={(e) => set('summary', e.target.value)} /></label>
       </div>
       <FormError error={save.error} />
     </BaseModal>
@@ -288,9 +284,7 @@ export function CommunityTab({ projectId }: { projectId: string }) {
       {(records) => (
         <Card>
           <CardHeader title="Community engagement and grievances" description="Consultations and grievances, with how each was resolved" actions={<Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Record</Button>} />
-          <CardBody>
-            <DataTable caption="Community engagement" columns={columns} rows={records} rowKey={(r) => r.id} empty={<EmptyState title="No consultations or grievances recorded" />} />
-          </CardBody>
+          <DataTable caption="Community engagement" columns={columns} rows={records} rowKey={(r) => r.id} empty={<EmptyState title="No consultations or grievances recorded" />} />
           {adding && <AddCommunityModal projectId={projectId} onClose={() => setAdding(false)} />}
           {resolving && (
             <BaseModal
@@ -304,7 +298,7 @@ export function CommunityTab({ projectId }: { projectId: string }) {
                 </div>
               }
             >
-              <label className="flex flex-col gap-1 text-sm">How it was resolved<textarea className="rounded-md border border-border p-2" rows={3} value={resolution} onChange={(e) => setResolution(e.target.value)} /></label>
+              <label className="flex flex-col gap-1 text-sm">How it was resolved<textarea className="rounded-md border border-line bg-surface p-2 text-sm text-fg" rows={3} value={resolution} onChange={(e) => setResolution(e.target.value)} /></label>
               <FormError error={resolve.error} />
             </BaseModal>
           )}

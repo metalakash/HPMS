@@ -12,6 +12,7 @@ from .document import Document, DocumentVersion, DocumentApprovalRequest, Docume
 from .import_tracking import ImportBatch, ImportRowError
 from .auth import User, UserRoleAssignment, ProjectOwner, LoginAttempt, RevokedToken
 from .bank_import import BankImport
+from .gov_source import SourceSnapshot, SourceRecord, ExternalIdentity
 from .mfa import UserMFA, TOTPVerification, SMSVerification, BackupCode, TrustedDevice
 from .scheduler import ExportJob, ExportJobRun
 from .reporting import ReportDefinition

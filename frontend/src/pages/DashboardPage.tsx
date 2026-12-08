@@ -6,11 +6,19 @@ import { DataTable, type Column } from '@/components/common/DataTable';
 import { StatCard } from '@/components/common/StatCard';
 import { EmptyState, ErrorState } from '@/components/common/States';
 import { PageHeader } from '@/components/layout/PageHeader';
+import {
+  ExposureBreakdownCards,
+  LargestExposuresCard,
+  LoanBookCard,
+  ProjectedOutstandingCard,
+} from '@/components/portfolio/PortfolioCharts';
+import { PositionStrip } from '@/components/portfolio/PositionStrip';
 import { useLoanAccounts, useProjects, useStageCounts } from '@/hooks/queries';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useUIStore } from '@/store/useUIStore';
 import type { ProjectListItem } from '@/types/api';
+import { cn } from '@/utils/cn';
 import { formatCompact, formatDate, formatMW, humanize } from '@/utils/format';
 import { projectName, statusTone } from '@/utils/status';
 
@@ -33,15 +41,16 @@ export default function DashboardPage() {
       key: 'name',
       header: 'Project',
       render: (p) => (
-        <div>
+        <div className="max-w-[16rem] sm:max-w-sm">
           <Link
             to={`/projects/${p.id}`}
-            className="font-medium hover:underline"
+            title={projectName(p, language)}
+            className="block truncate font-medium hover:underline"
             onClick={(e) => e.stopPropagation()}
           >
             {projectName(p, language)}
           </Link>
-          <p className="text-xs text-muted">{p.project_code}</p>
+          <p className="text-xs text-muted tabular-nums">{p.project_code}</p>
         </div>
       ),
     },
@@ -68,28 +77,45 @@ export default function DashboardPage() {
         description={`Welcome back${user?.full_name ? `, ${user.full_name}` : ''}.`}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard
-          label="Projects"
-          icon={<FolderKanban className="size-4" />}
-          loading={recent.isLoading}
-          value={formatCompact(recent.data?.meta.total_count ?? null, language)}
-        />
-        <StatCard
-          label="Loan accounts"
-          icon={<Banknote className="size-4" />}
-          loading={loans.isLoading}
-          value={formatCompact(loans.data?.meta.total_count ?? null, language)}
-        />
-        {stages.counts.map(({ stage, count }) => (
+      <PositionStrip />
+
+      {/* Portfolio totals and the pipeline split are two groups, so the tiles never wrap 2 + 2 + 1 */}
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 lg:col-span-2">
           <StatCard
-            key={stage}
-            label={`In ${stage}`}
-            loading={stages.isLoading || (stage === 'operation' && settled.isLoading)}
-            value={formatCompact(stage === 'operation' && count !== null ? count - settledCount : count, language)}
-            hint={stage === 'operation' && settledCount > 0 ? `plus ${settledCount} settled` : undefined}
+            label="Projects"
+            icon={<FolderKanban className="size-4" />}
+            loading={recent.isLoading}
+            value={formatCompact(recent.data?.meta.total_count ?? null, language)}
           />
-        ))}
+          <StatCard
+            label="Loan accounts"
+            icon={<Banknote className="size-4" />}
+            loading={loans.isLoading}
+            value={formatCompact(loans.data?.meta.total_count ?? null, language)}
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-3">
+          {stages.counts.map(({ stage, count }) => (
+            <StatCard
+              key={stage}
+              label={`In ${stage}`}
+              loading={stages.isLoading || (stage === 'operation' && settled.isLoading)}
+              value={formatCompact(stage === 'operation' && count !== null ? count - settledCount : count, language)}
+              hint={stage === 'operation' && settledCount > 0 ? `plus ${settledCount} settled` : undefined}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <LoanBookCard />
+        <ProjectedOutstandingCard className="xl:col-span-2" />
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <ExposureBreakdownCards />
+        <LargestExposuresCard className="lg:col-span-2" />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -132,7 +158,15 @@ function LiveActivity() {
     <Card>
       <CardHeader
         title="Live activity"
-        description={status === 'open' ? 'Connected' : 'Not connected'}
+        description={
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className={cn('size-1.5 rounded-full', status === 'open' ? 'bg-success' : 'bg-muted')}
+            />
+            {status === 'open' ? 'Connected' : 'Not connected'}
+          </span>
+        }
       />
       {items.length === 0 ? (
         <EmptyState

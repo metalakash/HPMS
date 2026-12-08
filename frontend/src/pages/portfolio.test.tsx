@@ -324,3 +324,41 @@ describe('AdminPage', () => {
     expect(await screen.findByText(/never changed/)).toBeInTheDocument();
   });
 });
+
+describe('Dashboard position strip', () => {
+  it('shows each headline figure with its status, coverage and definition', async () => {
+    signIn();
+    renderRoute('/');
+
+    const npl = await screen.findByRole('article', { name: 'Non-performing loans' });
+    expect(npl).toHaveTextContent('6%');
+    // Status is a word and an icon, not colour alone
+    expect(within(npl).getByText('Above limit')).toBeInTheDocument();
+    expect(npl).toHaveTextContent('Covers 2 of 3 projects · 80% of exposure');
+    expect(npl).toHaveTextContent('OverdueNPR 2.5 Cr');
+    expect(npl).toHaveTextContent('Amber from 3%, red from 5%');
+    expect(within(npl).getByRole('link', { name: 'Open loan accounts' })).toHaveAttribute('href', '/loans');
+
+    const exposure = screen.getByRole('article', { name: 'Outstanding exposure' });
+    expect(exposure).toHaveTextContent('NPR 300 Cr');
+    expect(within(exposure).queryByText(/limit|Watch/)).not.toBeInTheDocument();
+
+    // A figure the data cannot support yet shows a dash, not a zero
+    const covenants = screen.getByRole('article', { name: 'Exposure in covenant breach' });
+    expect(within(covenants).getAllByText('—')[0]).toBeInTheDocument();
+    expect(covenants).toHaveTextContent('Covers 0 of 3 projects');
+
+    expect(screen.getByText(/As of .* · core banking data from .* · 3 financed projects/)).toBeInTheDocument();
+  });
+
+  it('offers a retry when the figures cannot be loaded', async () => {
+    server.use(http.get('*/api/v1/analytics/position', () => HttpResponse.json({ detail: 'boom' }, { status: 500 })));
+    signIn();
+    renderRoute('/');
+    // Only this card fails; the rest of the dashboard still loads
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("Couldn't load this data");
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(alert.closest('section, article, div.rounded-lg')).toHaveTextContent('Position at a glance');
+  });
+});

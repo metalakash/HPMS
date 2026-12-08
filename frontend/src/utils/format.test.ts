@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   fieldLabel,
   formatCompact,
+  formatCrore,
   formatDate,
   formatMW,
   formatNPR,
@@ -10,6 +11,20 @@ import {
   toNumber,
 } from './format';
 import { projectName, statusTone } from './status';
+
+describe('formatCrore', () => {
+  it('reads rupees in crore, with a decimal only under 100 crore', () => {
+    expect(formatCrore('12345678901.50')).toBe('NPR 1,235 Cr');
+    expect(formatCrore(456000000)).toBe('NPR 45.6 Cr');
+    expect(formatCrore(0)).toBe('NPR 0 Cr');
+  });
+
+  it('drops to lakh under a crore and can leave the currency off for axis ticks', () => {
+    expect(formatCrore(2500000)).toBe('NPR 25 L');
+    expect(formatCrore(2000000000, 'en', { bare: true })).toBe('200 Cr');
+    expect(formatCrore(null)).toBe('—');
+  });
+});
 
 describe('toNumber', () => {
   it('parses Decimal strings from the API', () => {

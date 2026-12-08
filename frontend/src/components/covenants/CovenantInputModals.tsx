@@ -95,8 +95,8 @@ function FiguresForm({ inputs, projectId, projectName, onClose, onSubmitted }: M
           value={source}
           onChange={(event) => setSource(event.target.value)}
         />
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <input type="checkbox" checked={isAudited} onChange={(event) => setAudited((c) => ({ ...c, [quarter]: event.target.checked }))} />
+        <label className="flex min-h-8 items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" className="size-4 accent-primary" checked={isAudited} onChange={(event) => setAudited((c) => ({ ...c, [quarter]: event.target.checked }))} />
           These figures are audited
         </label>
         <p className="text-xs text-muted sm:col-span-2">
@@ -143,7 +143,7 @@ function TermsForm({ inputs, projectId, projectName, onClose, onSubmitted }: Mod
       }}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <p className="text-xs text-muted sm:col-span-2">
+        <p className="rounded-md bg-surface-2 p-3 text-xs text-muted sm:col-span-2">
           Currently tested against {inputs.terms.source}. Past quarters are re-tested against the new terms once approved.
         </p>
         {TERM_FIELDS.map(({ key, label, unit }) => (

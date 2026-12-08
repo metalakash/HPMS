@@ -314,6 +314,14 @@ def build_repayments(rng: random.Random, principal: Decimal, rate_pct: Decimal, 
     return rows
 
 
+def nrb_classification(days_past_due: int) -> str:
+    """The NRB loan class for a loan whose oldest unpaid instalment is this many days past due."""
+    for limit, name in ((30, "pass"), (90, "watchlist"), (180, "substandard"), (365, "doubtful")):
+        if days_past_due <= limit:
+            return name
+    return "loss"
+
+
 def fiscal_quarters(today: date) -> List[FilingPeriod]:
     """Fiscal quarter ends around today: the recorded quarters, the opening, the projected ones, and
     enough beyond to schedule the last new limit's drawdown. ``[RECORDED_QUARTERS]`` is the opening."""
@@ -756,6 +764,7 @@ async def seed(session: AsyncSession, today: date | None = None) -> int:
             overdue_principal=sum((r["principal_due"] for r in overdue), Decimal("0")),
             overdue_interest=sum((r["interest_due"] for r in overdue), Decimal("0")),
             interest_rate_pct=rate,  # covenant metrics are left for the application to calculate
+            nrb_classification=nrb_classification(max((r["days_past_due"] for r in overdue), default=0)),
             maturity_ad=maturity, maturity_bs=_bs(maturity), sync_status="success")
         session.add(loan)
         await session.flush()  # the unit of work does not order every child table after its parent

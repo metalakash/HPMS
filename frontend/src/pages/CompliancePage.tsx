@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, AlertTriangle, Check } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, CheckCircle2 } from 'lucide-react';
 import { Card, CardHeader } from '@/components/common/Card';
 import { DataTable, type Column } from '@/components/common/DataTable';
 import { Skeleton } from '@/components/common/Skeleton';
@@ -15,13 +15,19 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { useCovenantResults } from '@/hooks/queries';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { CovenantMetric, CovenantResultRow } from '@/types/api';
+import { cn } from '@/utils/cn';
 import { formatDate, formatFiscalQuarter, humanize } from '@/utils/format';
+
+/** A count that matters only when it is above zero: coloured then, plain at zero. */
+function Count({ value, tone }: { value: number; tone: 'danger' | 'warning' }) {
+  return <span className={cn(value > 0 && (tone === 'danger' ? 'text-danger' : 'text-warning'))}>{value}</span>;
+}
 
 function Ratio({ metric, unit }: { metric: CovenantMetric; unit: 'x' | '%' }) {
   const tone =
     metric.status === 'breached' ? 'text-danger' : metric.status === 'warning' ? 'text-warning' : '';
   return (
-    <span className={`tabular-nums ${tone} ${tone && 'font-semibold'}`}>
+    <span className={cn('whitespace-nowrap tabular-nums', tone, tone && 'font-semibold')}>
       {formatRatio(metric, unit)}
       {tone && <span className="sr-only"> ({metric.status})</span>}
     </span>
@@ -49,7 +55,7 @@ export default function CompliancePage() {
         <button
           type="button"
           onClick={() => setSelected(row)}
-          className="text-left font-medium text-primary hover:underline"
+          className="rounded-sm text-left font-medium text-primary hover:underline"
         >
           {row.project_name}
           <span className="block text-xs font-normal text-muted">{row.project_code}</span>
@@ -81,6 +87,13 @@ export default function CompliancePage() {
         description="Covenant tests calculated from each borrower's reported financials and loan schedule"
       />
 
+      {notice && (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded-md bg-success-soft p-3 text-sm text-success">
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{notice}</span>
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label="Projects tested"
@@ -91,13 +104,13 @@ export default function CompliancePage() {
         <StatCard
           label="In breach"
           icon={<AlertCircle className="size-4" />}
-          value={count('breached')}
+          value={<Count value={count('breached')} tone="danger" />}
           loading={results.isLoading}
         />
         <StatCard
           label="Close to a limit"
           icon={<AlertTriangle className="size-4" />}
-          value={count('warning')}
+          value={<Count value={count('warning')} tone="warning" />}
           loading={results.isLoading}
         />
       </div>
@@ -111,7 +124,9 @@ export default function CompliancePage() {
           {results.isError ? (
             <ErrorState error={results.error} onRetry={() => void results.refetch()} />
           ) : results.isLoading ? (
-            <Skeleton className="h-48 w-full" />
+            <div className="p-4">
+              <Skeleton className="h-48 w-full" />
+            </div>
           ) : (
             <DataTable
               caption="Latest covenant test per project"
@@ -128,12 +143,6 @@ export default function CompliancePage() {
           )}
         </Card>
       </div>
-
-      {notice && (
-        <p role="status" className="mt-4 rounded-md bg-success-soft p-3 text-sm text-success">
-          {notice}
-        </p>
-      )}
 
       {selected && !proposing && (
         <CovenantDetailDrawer

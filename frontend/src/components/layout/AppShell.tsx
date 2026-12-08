@@ -47,8 +47,8 @@ function AppShell() {
         )}
         {/* Enforced on the server too: until two-step sign-in is set up, only the Security page works */}
         {enrollmentRequired && location.pathname !== '/security' && <Navigate to="/security" replace />}
-        <main id="main" className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
+        <main id="main" className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+          <div className="mx-auto max-w-[1600px]">
             <Suspense fallback={<PageFallback />}>
               <Outlet />
             </Suspense>

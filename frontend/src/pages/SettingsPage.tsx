@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { Card, CardBody, CardHeader } from '@/components/common/Card';
+import { Card, CardHeader } from '@/components/common/Card';
 import { DataTable, type Column } from '@/components/common/DataTable';
 import { Input, Select } from '@/components/common/Field';
 import { Skeleton } from '@/components/common/Skeleton';
@@ -104,9 +105,10 @@ function RoleBoxes({ list, set, name }: { list: string[]; set: (v: string[]) => 
     <fieldset className="flex flex-col gap-1">
       <legend className="mb-1 text-sm font-medium">{name}</legend>
       {CHECKERS.map((role) => (
-        <label key={role} className="flex items-center gap-2 text-sm">
+        <label key={role} className="flex min-h-8 items-center gap-2 text-sm">
           <input
             type="checkbox"
+            className="size-4 accent-primary"
             checked={list.includes(role)}
             onChange={() => set(list.includes(role) ? list.filter((r) => r !== role) : [...list, role])}
           />
@@ -184,7 +186,7 @@ export default function SettingsPage() {
       key: 'current',
       header: 'NPR per unit',
       align: 'right',
-      render: (c) => (c.current ? <span>{Number(c.current.rate_to_npr)}<span className="block text-xs text-muted">from {c.current.effective_from_ad}</span></span> : 'Not yet in force'),
+      render: (c) => (c.current ? <span>{Number(c.current.rate_to_npr)}<span className="block text-xs text-muted">from {c.current.effective_from_ad}</span></span> : <span className="text-muted">Not yet in force</span>),
     },
     { key: 'source', header: 'Source', hideOnMobile: true, render: (c) => c.current?.source_reference ?? '—' },
     { key: 'history', header: 'Rates on file', align: 'right', hideOnMobile: true, render: (c) => c.history.length },
@@ -192,7 +194,7 @@ export default function SettingsPage() {
   ];
 
   const settingColumns: Column<AppSetting>[] = [
-    { key: 'label', header: 'Setting', render: (s) => <span>{s.label}<span className="block text-xs text-muted">{s.description}</span></span> },
+    { key: 'label', header: 'Setting', render: (s) => <span className="font-medium">{s.label}<span className="block max-w-prose text-xs font-normal text-muted">{s.description}</span></span> },
     { key: 'group', header: 'Area', hideOnMobile: true, render: (s) => s.group },
     {
       key: 'value',
@@ -222,15 +224,18 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" description="Values the application works with, and who approves each kind of change. Every change needs a second administrator." />
-      {notice && <p role="status" className="mb-4 rounded-md bg-success-soft p-3 text-sm text-success">{notice} Track it under Approvals.</p>}
+      {notice && (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded-md bg-success-soft p-3 text-sm text-success">
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{notice} Track it under Approvals.</span>
+        </p>
+      )}
       <div className="flex flex-col gap-6">
         <Card>
-          <CardHeader title="Application settings" description="Alert lead times and the covenant thresholds for facilities without sanction terms of their own" />
-          <CardBody>
-            {settings.isError ? <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
-              : !settings.data ? <Skeleton className="h-40 w-full" />
-                : <DataTable caption="Application settings" columns={settingColumns} rows={settings.data} rowKey={(s) => s.name} />}
-          </CardBody>
+          <CardHeader title="Application settings" description="Alert lead times, covenant thresholds for facilities without sanction terms of their own, and where the dashboard's headline figures turn amber and red" />
+          {settings.isError ? <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+            : !settings.data ? <div className="p-4"><Skeleton className="h-40 w-full" /></div>
+              : <DataTable caption="Application settings" columns={settingColumns} rows={settings.data} rowKey={(s) => s.name} />}
         </Card>
         <Card>
           <CardHeader
@@ -238,20 +243,16 @@ export default function SettingsPage() {
             description="NPR per unit of each currency a facility is held in, in force from a date until the next rate"
             actions={<Button variant="secondary" size="sm" onClick={() => setAddingRate(null)}>Add a currency</Button>}
           />
-          <CardBody>
-            {rates.isError ? <ErrorState error={rates.error} onRetry={() => void rates.refetch()} />
-              : !rates.data ? <Skeleton className="h-24 w-full" />
-                : <DataTable caption="Exchange rates" columns={rateColumns} rows={rates.data} rowKey={(c) => c.currency_code}
-                    empty={<p className="p-4 text-sm text-muted">No rates on file. Every facility is in NPR until one is added.</p>} />}
-          </CardBody>
+          {rates.isError ? <ErrorState error={rates.error} onRetry={() => void rates.refetch()} />
+            : !rates.data ? <div className="p-4"><Skeleton className="h-24 w-full" /></div>
+              : <DataTable caption="Exchange rates" columns={rateColumns} rows={rates.data} rowKey={(c) => c.currency_code}
+                  empty={<p className="p-4 text-sm text-muted">No rates on file. Every facility is in NPR until one is added.</p>} />}
         </Card>
         <Card>
           <CardHeader title="Approval rules" description="How many checks each kind of change needs, and from whom. A request keeps the rule it was raised under." />
-          <CardBody>
-            {rules.isError ? <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />
-              : !rules.data ? <Skeleton className="h-40 w-full" />
-                : <DataTable caption="Approval rules" columns={ruleColumns} rows={rules.data} rowKey={(r) => r.entity_type} />}
-          </CardBody>
+          {rules.isError ? <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />
+            : !rules.data ? <div className="p-4"><Skeleton className="h-40 w-full" /></div>
+              : <DataTable caption="Approval rules" columns={ruleColumns} rows={rules.data} rowKey={(r) => r.entity_type} />}
         </Card>
       </div>
       {addingRate !== false && <RateModal currency={addingRate} onClose={() => setAddingRate(false)} onSubmitted={done} />}

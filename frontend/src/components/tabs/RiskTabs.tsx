@@ -121,11 +121,13 @@ export function RisksTab({ projectId }: { projectId: string }) {
               </div>
             }
           />
-          <CardBody>
-            {scan.isSuccess && <p className="mb-3 text-sm text-muted">Scan finished: {scan.data?.risks_created ?? 0} new risk(s) raised from milestone delays and covenant breaches.</p>}
-            <FormError error={scan.error} />
-            <DataTable caption="Risk register" columns={columns} rows={risks} rowKey={(r) => r.id} empty={<EmptyState title="No risks recorded" />} />
-          </CardBody>
+          {(scan.isSuccess || scan.isError) && (
+            <CardBody className="border-b border-line">
+              {scan.isSuccess && <p className="text-sm text-muted">Scan finished: {scan.data?.risks_created ?? 0} new risk(s) raised from milestone delays and covenant breaches.</p>}
+              {scan.isError && <p className="text-sm text-danger">{getErrorMessage(scan.error)}</p>}
+            </CardBody>
+          )}
+          <DataTable caption="Risk register" columns={columns} rows={risks} rowKey={(r) => r.id} empty={<EmptyState title="No risks recorded" />} />
           {adding && <AddRiskModal projectId={projectId} onClose={() => setAdding(false)} />}
           {editing && (
             <BaseModal
@@ -249,8 +251,8 @@ export function MilestonesTab({ projectId }: { projectId: string }) {
   const [adding, setAdding] = useState(false);
   const [updating, setUpdating] = useState<MilestoneRecord | null>(null);
   const columns: Column<MilestoneRecord>[] = [
-    { key: 'name', header: 'Milestone', render: (m) => <span>{m.name}<span className="block text-xs text-muted">{m.category ? humanize(m.category) : ''}</span></span> },
-    { key: 'planned', header: 'Planned', render: (m) => formatDate(m.planned_date_ad) },
+    { key: 'name', header: 'Milestone', render: (m) => <span>{m.name}{m.category && <span className="block text-xs text-muted">{humanize(m.category)}</span>}</span> },
+    { key: 'planned', header: 'Planned', render: (m) => <span className="whitespace-nowrap tabular-nums">{formatDate(m.planned_date_ad)}</span> },
     { key: 'forecast', header: 'Forecast', hideOnMobile: true, render: (m) => formatDate(m.forecast_date_ad) },
     { key: 'actual', header: 'Actual', hideOnMobile: true, render: (m) => formatDate(m.actual_date_ad) },
     {
@@ -271,9 +273,7 @@ export function MilestonesTab({ projectId }: { projectId: string }) {
       {(milestones) => (
         <Card>
           <CardHeader title="Milestones" description="Planned and forecast dates; delays feed the risk register" actions={<Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Add milestone</Button>} />
-          <CardBody>
-            <DataTable caption="Milestones" columns={columns} rows={milestones} rowKey={(m) => m.id} empty={<EmptyState title="No milestones recorded" />} />
-          </CardBody>
+          <DataTable caption="Milestones" columns={columns} rows={milestones} rowKey={(m) => m.id} empty={<EmptyState title="No milestones recorded" />} />
           {adding && <AddMilestoneModal projectId={projectId} onClose={() => setAdding(false)} />}
           {updating && <UpdateMilestoneModal projectId={projectId} milestone={updating} onClose={() => setUpdating(null)} />}
         </Card>

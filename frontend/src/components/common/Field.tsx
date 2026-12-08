@@ -2,8 +2,9 @@ import { useId, type InputHTMLAttributes, type SelectHTMLAttributes } from 'reac
 import { cn } from '@/utils/cn';
 
 const control =
-  'h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-fg placeholder:text-muted ' +
-  'disabled:opacity-60 aria-invalid:border-danger';
+  'h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-fg shadow-card placeholder:text-muted ' +
+  'transition-[border-color,box-shadow] duration-150 hover:border-muted focus-visible:border-primary ' +
+  'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-line-strong aria-invalid:border-danger';
 
 interface FieldProps {
   label: string;
@@ -24,7 +25,7 @@ export function Input({
   const errorId = `${inputId}-error`;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={inputId} className={cn('text-sm font-medium', hideLabel && 'sr-only')}>
+      <label htmlFor={inputId} className={cn('text-xs font-medium text-muted', hideLabel && 'sr-only')}>
         {label}
       </label>
       <input
@@ -64,7 +65,7 @@ export function Select({
   const selectId = id ?? autoId;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={selectId} className={cn('text-sm font-medium', hideLabel && 'sr-only')}>
+      <label htmlFor={selectId} className={cn('text-xs font-medium text-muted', hideLabel && 'sr-only')}>
         {label}
       </label>
       <select id={selectId} className={control} {...props}>

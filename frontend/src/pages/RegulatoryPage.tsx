@@ -30,6 +30,9 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { formatDate, humanize } from '@/utils/format';
 import { StakeholderContacts } from '@/components/regulatory/StakeholderContacts';
 
+/** A count that needs attention only when it is above zero. */
+const flag = (value: number, tone: 'text-danger' | 'text-warning') => <span className={value > 0 ? tone : undefined}>{value}</span>;
+
 const STATUS_TONE: Record<FilingStatus, BadgeTone> = {
   pending: 'neutral',
   filed: 'success',
@@ -65,7 +68,7 @@ function RecordFilingModal({ filing, onClose }: { filing: Filing; onClose: () =>
       <div className="flex flex-col gap-3">
         <Input label="Regulator's reference number" value={reference} onChange={(event) => setReference(event.target.value)} />
         <Input label="Filed on" type="date" max={today()} value={filedOn} onChange={(event) => setFiledOn(event.target.value)} />
-        {record.isError && <p role="alert" className="text-sm text-danger">{getErrorMessage(record.error)}</p>}
+        {record.isError && <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger">{getErrorMessage(record.error)}</p>}
       </div>
     </BaseModal>
   );
@@ -103,7 +106,7 @@ function RequirementModal({ onClose }: { onClose: () => void }) {
         <Select label="Frequency" value={form.frequency} onChange={(event) => set('frequency', event.target.value as Requirement['frequency'])} options={FREQUENCIES.map((f) => ({ value: f, label: humanize(f) }))} />
         <Input label="Days after period end" type="number" min={0} max={366} value={form.lag_days} onChange={(event) => set('lag_days', Number(event.target.value))} />
         <Input label="Legal reference (optional)" className="sm:col-span-2" value={form.legal_reference ?? ''} onChange={(event) => set('legal_reference', event.target.value || null)} />
-        {create.isError && <p role="alert" className="text-sm text-danger sm:col-span-2">{getErrorMessage(create.error)}</p>}
+        {create.isError && <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger sm:col-span-2">{getErrorMessage(create.error)}</p>}
       </div>
     </BaseModal>
   );
@@ -122,7 +125,7 @@ function Reminders() {
       <CardBody className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end gap-2">
           <Input label="Remind me to" className="min-w-40 flex-1" value={title} onChange={(event) => setTitle(event.target.value)} />
-          <Input label="On" type="date" min={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+          <Input label="On" type="date" className="w-full sm:w-44" min={today()} value={date} onChange={(event) => setDate(event.target.value)} />
           <Button
             variant="secondary"
             disabled={!title.trim() || !date}
@@ -138,12 +141,12 @@ function Reminders() {
         ) : !reminders.data ? (
           <Skeleton className="h-16 w-full" />
         ) : active.length === 0 ? (
-          <p className="text-sm text-muted">No reminders set.</p>
+          <p className="rounded-md border border-dashed border-line p-4 text-center text-sm text-muted">No reminders set.</p>
         ) : (
           <ul aria-label="Reminders" className="divide-y divide-line">
             {active.map((reminder) => (
               <li key={reminder.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span>
+                <span className="min-w-0">
                   {reminder.title}
                   <span className="block text-xs text-muted">
                     {formatDate(reminder.remind_on_ad)}
@@ -200,10 +203,10 @@ export default function RegulatoryPage() {
       key: 'due',
       header: 'Due',
       render: (filing) => (
-        <>
-          {formatDate(filing.due_date_ad)}
-          {filing.due_date_bs && <span className="block text-xs text-muted">{filing.due_date_bs} BS</span>}
-        </>
+        <span className={filing.status === 'overdue' ? 'font-medium text-danger' : undefined}>
+          <span className="whitespace-nowrap">{formatDate(filing.due_date_ad)}</span>
+          {filing.due_date_bs && <span className="block text-xs font-normal text-muted">{filing.due_date_bs} BS</span>}
+        </span>
       ),
     },
     { key: 'status', header: 'Status', render: (filing) => <Badge tone={STATUS_TONE[filing.status]}>{humanize(filing.status)}</Badge> },
@@ -211,6 +214,7 @@ export default function RegulatoryPage() {
     {
       key: 'action',
       header: '',
+      align: 'right',
       render: (filing) =>
         canFile && (filing.status === 'pending' || filing.status === 'overdue') ? (
           <Button variant="secondary" size="sm" onClick={() => setRecording(filing)}>Record filing</Button>
@@ -225,8 +229,8 @@ export default function RegulatoryPage() {
       {canView && (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <StatCard label="Due in 30 days" icon={<CalendarClock className="size-4" />} value={dueSoon} loading={everything.isLoading} />
-            <StatCard label="Overdue" icon={<AlertCircle className="size-4" />} value={count('overdue')} loading={everything.isLoading} />
+            <StatCard label="Due in 30 days" icon={<CalendarClock className="size-4" />} value={flag(dueSoon, 'text-warning')} loading={everything.isLoading} />
+            <StatCard label="Overdue" icon={<AlertCircle className="size-4" />} value={flag(count('overdue'), 'text-danger')} loading={everything.isLoading} />
             <StatCard label="Filed" icon={<CheckCircle className="size-4" />} value={count('filed')} loading={everything.isLoading} />
           </div>
 
@@ -238,6 +242,7 @@ export default function RegulatoryPage() {
                 <Select
                   label="Status"
                   hideLabel
+                  className="w-44"
                   placeholder="All statuses"
                   value={status}
                   onChange={(event) => setStatus(event.target.value as FilingStatus | '')}
@@ -248,7 +253,9 @@ export default function RegulatoryPage() {
             {filings.isError ? (
               <ErrorState error={filings.error} onRetry={() => void filings.refetch()} />
             ) : filings.isLoading ? (
-              <Skeleton className="h-40 w-full" />
+              <div className="p-4">
+                <Skeleton className="h-40 w-full" />
+              </div>
             ) : (
               <DataTable
                 caption="Filing calendar"
@@ -278,7 +285,9 @@ export default function RegulatoryPage() {
             {requirements.isError ? (
               <ErrorState error={requirements.error} onRetry={() => void requirements.refetch()} />
             ) : !requirements.data ? (
-              <Skeleton className="h-24 w-full" />
+              <div className="p-4">
+                <Skeleton className="h-24 w-full" />
+              </div>
             ) : requirements.data.length === 0 ? (
               <EmptyState
                 title="No requirements recorded"
@@ -287,8 +296,8 @@ export default function RegulatoryPage() {
             ) : (
               <ul aria-label="Filing requirements" className="divide-y divide-line">
                 {requirements.data.map((requirement) => (
-                  <li key={requirement.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                    <span>
+                  <li key={requirement.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 text-sm">
+                    <span className="min-w-0">
                       <span className="font-medium">{requirement.title}</span>
                       <span className="block text-xs text-muted">
                         {requirement.code} · {requirement.authority} · {humanize(requirement.frequency)}, due {requirement.lag_days} days after period end

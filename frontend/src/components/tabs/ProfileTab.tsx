@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { CircleCheck, CircleDashed, Pencil, Sigma, TriangleAlert } from 'lucide-react';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
@@ -64,6 +64,9 @@ function provenanceText(field: FieldDefinition, p: Provenance | null | undefined
   return parts.filter(Boolean).join(', ');
 }
 
+/** Short codes keep the source column narrow; the full name is read out and shown in the tooltip. */
+const SOURCE_CODE: Record<string, string> = { bank: 'Bank', developer: 'Dev', consultant: 'Cons' };
+
 /** Who supplies the field and whether the bank has verified it; the full trail is in the tooltip. */
 function SourceTag({ field, provenance, filled }: { field: FieldDefinition; provenance?: Provenance | null; filled: boolean }) {
   const status = provenance?.status;
@@ -72,34 +75,52 @@ function SourceTag({ field, provenance, filled }: { field: FieldDefinition; prov
   const override = status === 'override';
   // A value stored before the registry (no provenance) was never submitted: no verification mark
   const pending = filled && !verified && !override && provenance != null;
+  const code = cbs ? 'CBS' : SOURCE_CODE[field.provider] ?? humanize(field.provider);
   return (
     <span
-      className="inline-flex items-center gap-1 text-[11px] font-medium leading-none text-muted"
+      className="inline-flex items-center justify-end gap-1 text-2xs font-semibold uppercase tracking-wider text-muted"
       title={provenanceText(field, provenance, filled)}
     >
-      <span className={cn('rounded px-1.5 py-0.5', cbs ? 'bg-primary-soft text-primary' : 'bg-neutral-soft')}>
-        {sourceName(field)}
+      <span aria-hidden="true" className={cn(cbs && 'text-primary')}>{code}</span>
+      <span className="sr-only">{sourceName(field)}</span>
+      <span className="grid size-3.5 place-items-center">
+        {filled && verified && <CircleCheck className="size-3.5 text-success" aria-label="Verified" />}
+        {filled && override && <TriangleAlert className="size-3.5 text-warning" aria-label="Keyed by hand" />}
+        {pending && <CircleDashed className="size-3.5" aria-label="Not yet verified" />}
       </span>
-      {filled && verified && <CircleCheck className="size-3.5 text-success" aria-label="Verified" />}
-      {filled && override && <TriangleAlert className="size-3.5 text-warning" aria-label="Keyed by hand" />}
-      {pending && <CircleDashed className="size-3.5" aria-label="Not yet verified" />}
     </span>
   );
 }
 
+/** One ledger row: label, value, source. Rows sit in one or two columns with hairline rules between them. */
 function FieldItem({
   field, value, provenance, language,
 }: { field: FieldDefinition; value: FieldValue | undefined; provenance?: Provenance | null; language: Language }) {
   const empty = isEmpty(value);
-  const long = field.input_type === 'text' && typeof value === 'string' && value.length > 48;
+  const required = field.required === 'accept';
   return (
-    <div className={cn('min-w-0', long && 'sm:col-span-2')}>
-      <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+    <div className="relative grid grid-cols-[minmax(7rem,2fr)_minmax(0,3fr)_4.25rem] items-baseline gap-x-3 border-b border-line px-4 py-2 text-[13px] leading-5 xl:odd:border-r">
+      <dt className="min-w-0 text-muted">
         <span>{displayLabel(field, language)}</span>
-        <SourceTag field={field} provenance={provenance} filled={!empty} />
+        {required && (
+          <>
+            <span aria-hidden="true" className="ml-0.5 text-warning">*</span>
+            <span className="sr-only"> (required)</span>
+          </>
+        )}
       </dt>
-      <dd className={cn('mt-1 text-sm', empty ? 'text-muted' : 'font-medium')}>
-        {empty && field.required === 'accept' ? <Badge tone="warning">Required, not received</Badge> : formatValue(field, value, language)}
+      <dd className={cn('min-w-0 break-words', empty ? 'text-muted' : 'font-medium tabular-nums')}>
+        {empty && required ? (
+          <span className="inline-flex items-center gap-1.5 font-medium text-warning">
+            <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+            Not received
+          </span>
+        ) : (
+          formatValue(field, value, language)
+        )}
+      </dd>
+      <dd className="text-right">
+        <SourceTag field={field} provenance={provenance} filled={!empty} />
       </dd>
     </div>
   );
@@ -107,27 +128,27 @@ function FieldItem({
 
 function CalculatedFigure({ field, value, language }: { field: FieldDefinition; value: FieldValue | undefined; language: Language }) {
   return (
-    <div className="rounded-md bg-surface-2 p-3" title={field.notes ?? undefined}>
-      <dt className="flex items-center gap-1 text-xs text-muted">
-        <Sigma className="size-3.5" aria-hidden="true" />
+    <div className="w-1/2 border-r border-line px-4 py-2.5 even:border-r-0 lg:w-1/4 lg:even:border-r lg:[&:nth-child(4n)]:border-r-0" title={field.notes ?? undefined}>
+      <dt className="flex items-center gap-1 text-2xs font-semibold uppercase tracking-wider text-muted">
+        <Sigma className="size-3" aria-hidden="true" />
         {displayLabel(field, language)}
       </dt>
-      <dd className="mt-1 font-semibold">{formatValue(field, value, language)}</dd>
+      <dd className="mt-0.5 text-base font-semibold tabular-nums">{formatValue(field, value, language)}</dd>
     </div>
   );
 }
 
-function Meter({ filled, verified, applicable }: { filled: number; verified: number; applicable: number }) {
+function Meter({ filled, verified, applicable, className }: { filled: number; verified: number; applicable: number; className?: string }) {
   const pct = (n: number) => (applicable ? Math.round((n / applicable) * 100) : 0);
   return (
     <div
-      className="h-2 w-full overflow-hidden rounded-full bg-neutral-soft"
+      className={cn('h-1.5 w-full overflow-hidden rounded-sm bg-neutral-soft', className)}
       role="img"
       aria-label={`${filled} of ${applicable} filled, ${verified} verified`}
     >
       <div className="flex h-full">
         <div className="h-full bg-success" style={{ width: `${pct(verified)}%` }} />
-        <div className="h-full bg-primary/40" style={{ width: `${pct(filled - verified)}%` }} />
+        <div className="h-full bg-primary/50" style={{ width: `${pct(filled - verified)}%` }} />
       </div>
     </div>
   );
@@ -191,7 +212,7 @@ function GroupTable({
       columns={columns}
       rows={rows}
       rowKey={(r) => r.id}
-      empty={<EmptyState title={`No ${(GROUP_TITLES[name] ?? name).toLowerCase()} received`} />}
+      empty={<p className="px-4 pb-3 text-[13px] text-muted">No {(GROUP_TITLES[name] ?? name).toLowerCase()} received</p>}
     />
   );
 }
@@ -243,7 +264,7 @@ function SectionCard({
   const missing = inputs.filter((f) => f.required === 'accept' && isEmpty(profile.values[f.field_key])).length;
   const editable = section.fields.some((f) => f.editable !== 'no');
   return (
-    <Card id={`profile-section-${section.section}`} className={cn('scroll-mt-4', editing && 'ring-2 ring-primary/40')}>
+    <Card id={`profile-section-${section.section}`} className={cn('scroll-mt-4 overflow-hidden', editing && 'ring-2 ring-primary/40')}>
       <CardHeader
         title={`${section.section}. ${section.title}`}
         description={editing ? 'Editing: propose changes for approval' : `${view.filled} of ${view.applicable} received`}
@@ -272,33 +293,32 @@ function SectionCard({
         </CardBody>
       ) : (
       <>
-      {(calculated.length > 0 || inputs.length > 0) && (
-        <CardBody className="flex flex-col gap-5">
-          {calculated.length > 0 && (
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {calculated.map((f) => (
-                <CalculatedFigure key={f.field_key} field={f} value={profile.calculated[f.field_key] as FieldValue} language={language} />
-              ))}
-            </dl>
-          )}
-          {inputs.length > 0 && (
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
-              {inputs.map((f) => (
-                <FieldItem
-                  key={f.field_key}
-                  field={f}
-                  value={profile.values[f.field_key]}
-                  provenance={profile.provenance[f.field_key]}
-                  language={language}
-                />
-              ))}
-            </dl>
-          )}
-        </CardBody>
+      {calculated.length > 0 && (
+        <dl className="flex flex-wrap border-b border-line">
+          {calculated.map((f) => (
+            <CalculatedFigure key={f.field_key} field={f} value={profile.calculated[f.field_key] as FieldValue} language={language} />
+          ))}
+        </dl>
+      )}
+      {inputs.length > 0 && (
+        // -mb-px tucks the last row's rule under the panel's own border
+        <dl className="-mb-px grid grid-cols-1 xl:grid-cols-2">
+          {inputs.map((f) => (
+            <FieldItem
+              key={f.field_key}
+              field={f}
+              value={profile.values[f.field_key]}
+              provenance={profile.provenance[f.field_key]}
+              language={language}
+            />
+          ))}
+        </dl>
       )}
       {groups.map(([name, fields]) => (
         <div key={name} className="border-t border-line">
-          <h3 className="px-4 pt-3 text-sm font-semibold">{GROUP_TITLES[name] ?? humanize(name)}</h3>
+          <h3 className="px-4 pb-1.5 pt-3 text-2xs font-semibold uppercase tracking-wider text-muted">
+            {GROUP_TITLES[name] ?? humanize(name)}
+          </h3>
           <GroupTable name={name} fields={fields} rows={profile.groups[name] ?? []} profile={profile} language={language} />
         </div>
       ))}
@@ -312,8 +332,9 @@ function Summary({ profile, language }: { profile: ProjectProfile; language: Lan
   const c = profile.completeness;
   const company = profile.values.company_name;
   const cif = profile.values.cif_number;
+  const overall = c.applicable ? Math.round((c.filled / c.applicable) * 100) : 0;
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader
         title="Project profile"
         description={
@@ -327,67 +348,123 @@ function Summary({ profile, language }: { profile: ProjectProfile; language: Lan
           )
         }
         actions={
-          <span className="text-sm text-muted">
-            {c.filled} of {c.applicable} received · {c.verified} verified
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="whitespace-nowrap text-xs text-muted">
+              {c.filled} of {c.applicable} received · {c.verified} verified
+            </span>
+            <Meter filled={c.filled} verified={c.verified} applicable={c.applicable} className="hidden w-28 sm:block" />
+            <span className="text-sm font-semibold tabular-nums">{formatNumber(overall, language, 0)}%</span>
+          </div>
         }
       />
-      <CardBody>
-        <dl className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {PROVIDERS.map((p) => {
-            const entry = c.by_provider[p.key] ?? { applicable: 0, filled: 0, verified: 0, required_missing: [] };
-            const pct = entry.applicable ? Math.round((entry.filled / entry.applicable) * 100) : 0;
-            return (
-              <div key={p.key} className="rounded-md border border-line p-3">
-                <dt className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium">{p.label}</span>
-                  <span className="text-xs text-muted">{formatNumber(pct, language, 0)}%</span>
-                </dt>
-                <dd className="mt-2 flex flex-col gap-2">
-                  <Meter filled={entry.filled} verified={entry.verified} applicable={entry.applicable} />
-                  <span className="text-xs text-muted">
+      <dl className="grid grid-cols-1 divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
+        {PROVIDERS.map((p) => {
+          const entry = c.by_provider[p.key] ?? { applicable: 0, filled: 0, verified: 0, required_missing: [] };
+          const pct = entry.applicable ? Math.round((entry.filled / entry.applicable) * 100) : 0;
+          return (
+            <div key={p.key} className="flex flex-col gap-1.5 px-4 py-3">
+              <dt className="flex items-baseline justify-between gap-2">
+                <span className="text-2xs font-semibold uppercase tracking-wider text-muted" title={p.hint}>{p.label}</span>
+                <span className="text-base font-semibold tabular-nums">{formatNumber(pct, language, 0)}%</span>
+              </dt>
+              <dd className="flex flex-col gap-1.5">
+                <Meter filled={entry.filled} verified={entry.verified} applicable={entry.applicable} />
+                <span className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <span className="tabular-nums">
                     {entry.filled} of {entry.applicable} received · {entry.verified} verified
                   </span>
-                  <span className="text-xs text-muted">{p.hint}</span>
                   {entry.required_missing.length > 0 && (
                     <Badge tone="warning">{entry.required_missing.length} required missing</Badge>
                   )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-          <span className="inline-flex items-center gap-1"><CircleCheck className="size-3.5 text-success" aria-hidden="true" /> Verified by the bank</span>
-          <span className="inline-flex items-center gap-1"><CircleDashed className="size-3.5" aria-hidden="true" /> Received, not yet verified</span>
-          <span className="inline-flex items-center gap-1"><TriangleAlert className="size-3.5 text-warning" aria-hidden="true" /> CBS figure keyed by hand</span>
-          <span className="inline-flex items-center gap-1"><Sigma className="size-3.5" aria-hidden="true" /> Calculated</span>
-        </p>
-      </CardBody>
+                </span>
+                <span className="text-xs text-muted">{p.hint}</span>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-surface-2 px-4 py-2 text-2xs text-muted">
+        <span className="inline-flex items-center gap-1"><CircleCheck className="size-3.5 text-success" aria-hidden="true" /> Verified by the bank</span>
+        <span className="inline-flex items-center gap-1"><CircleDashed className="size-3.5" aria-hidden="true" /> Received, not yet verified</span>
+        <span className="inline-flex items-center gap-1"><TriangleAlert className="size-3.5 text-warning" aria-hidden="true" /> CBS figure keyed by hand</span>
+        <span className="inline-flex items-center gap-1"><Sigma className="size-3.5" aria-hidden="true" /> Calculated</span>
+        <span className="inline-flex items-center gap-1"><span className="text-warning" aria-hidden="true">*</span> Required</span>
+        <span className="inline-flex items-center gap-1 sm:ml-auto">
+          Sources: <b className="font-semibold text-primary">CBS</b> core banking · <b className="font-semibold">Bank</b> · <b className="font-semibold">Dev</b> developer · <b className="font-semibold">Cons</b> consultant
+        </span>
+      </p>
     </Card>
   );
 }
 
-function SectionNav({ views }: { views: SectionView[] }) {
+/** The section in view, so the index can mark it while the officer scrolls a long profile. */
+function useActiveSection(ids: string[]): string | null {
+  const [active, setActive] = useState<string | null>(ids[0] ?? null);
+  const key = ids.join(',');
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const visible = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) visible.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : Infinity);
+        const top = [...visible.entries()].filter(([, t]) => t !== Infinity).sort((x, y) => x[1] - y[1])[0];
+        if (top) setActive(top[0].replace('profile-section-', ''));
+      },
+      { root: document.getElementById('main'), rootMargin: '0px 0px -60% 0px' },
+    );
+    for (const id of key.split(',')) {
+      const el = document.getElementById(`profile-section-${id}`);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [key]);
+  return active;
+}
+
+function SectionNav({ views, profile }: { views: SectionView[]; profile: ProjectProfile }) {
+  const active = useActiveSection(views.map((v) => v.section.section));
   return (
-    <nav aria-label="Profile sections" className="hidden lg:block">
-      <ol className="sticky top-4 flex flex-col gap-0.5 rounded-lg border border-line bg-surface p-2 text-sm">
-        {views.map((v) => (
-          <li key={v.section.section}>
-            <a
-              href={`#profile-section-${v.section.section}`}
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById(`profile-section-${v.section.section}`)?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="flex items-start justify-between gap-2 rounded-md px-2 py-1.5 text-muted hover:bg-surface-2 hover:text-fg"
-            >
-              <span>{v.section.section}. {v.section.title}</span>
-              <span className="text-xs tabular-nums">{v.filled}/{v.applicable}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
+    <nav aria-label="Profile sections" className="sticky top-0 hidden self-start lg:block">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+        <p className="border-b border-line bg-surface-2 px-3 py-2 text-2xs font-semibold uppercase tracking-wider text-muted">
+          Sections
+        </p>
+        <ol className="flex flex-col py-1 text-[13px]">
+          {views.map((v) => {
+            const current = active === v.section.section;
+            const missing = v.inputs.some((f) => f.required === 'accept' && isEmpty(profile.values[f.field_key]));
+            return (
+              <li key={v.section.section}>
+                <a
+                  href={`#profile-section-${v.section.section}`}
+                  aria-current={current ? 'location' : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById(`profile-section-${v.section.section}`)?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className={cn(
+                    'relative flex flex-col gap-1 px-3 py-1.5 transition-colors',
+                    "before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:content-['']",
+                    current ? 'bg-primary-soft/60 text-fg before:bg-primary' : 'text-muted hover:bg-surface-2 hover:text-fg',
+                  )}
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="flex min-w-0 gap-1.5">
+                      <span className="w-4 shrink-0 tabular-nums text-muted">{v.section.section}</span>
+                      <span className={cn(current && 'font-medium')}>{v.section.title}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5 text-2xs tabular-nums">
+                      {missing && <span className="size-1.5 rounded-full bg-warning" title="Required fields missing" />}
+                      {v.filled}/{v.applicable}
+                    </span>
+                  </span>
+                  <Meter filled={v.filled} verified={0} applicable={v.applicable} className="ml-5.5 h-0.5 w-auto" />
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </nav>
   );
 }
@@ -438,7 +515,7 @@ export function ProfileTab({ projectId, canEdit = false }: { projectId: string; 
   ));
   if (views.length === 0) body = <Card><EmptyState title="No profile fields are set up" /></Card>;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {(notice || pending > 0) && (
         <p role="status" className={cn('rounded-md p-3 text-sm', notice ? 'bg-success-soft text-success' : 'bg-primary-soft text-primary')}>
           {notice && <>{notice} The values change once two checkers approve it. </>}
@@ -447,9 +524,9 @@ export function ProfileTab({ projectId, canEdit = false }: { projectId: string; 
         </p>
       )}
       <Summary profile={profile.data} language={language} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <SectionNav views={views} />
-        <div className="flex flex-col gap-6">{body}</div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <SectionNav views={views} profile={profile.data} />
+        <div className="flex flex-col gap-4">{body}</div>
       </div>
     </div>
   );

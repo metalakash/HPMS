@@ -1,3 +1,5 @@
+import { TooltipRow } from '@/components/charts/ChartParts';
+import { ColumnChart } from '@/components/charts/ColumnChart';
 import { Badge } from '@/components/common/Badge';
 import { Card, CardBody, CardHeader } from '@/components/common/Card';
 import { DataTable, type Column } from '@/components/common/DataTable';
@@ -13,6 +15,14 @@ import {
   toNumber,
 } from '@/utils/format';
 import { Figure, TabState } from './TabState';
+
+/** Short month for the axis: "Apr 23"; the BS month where there is no AD date. */
+function monthAxis(month: string | null, monthBs: string | null): string {
+  if (!month) return monthBs ?? '—';
+  const d = new Date(month);
+  if (Number.isNaN(d.getTime())) return month;
+  return new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit' }).format(d);
+}
 
 const columns: Column<GenerationMonth>[] = [
   {
@@ -96,6 +106,27 @@ export function GenerationPPATab({ projectId }: { projectId: string }) {
                   : undefined
               }
             />
+            {data.monthly_data.some((m) => m.actual_mwh !== null) && (
+              <CardBody className="border-b border-line">
+                <ColumnChart
+                  caption="Monthly generation against contract energy"
+                  valueLabel="Actual (MWh)"
+                  targetLabel="Contract (MWh)"
+                  points={data.monthly_data.map((m, i) => ({
+                    key: m.month ?? m.month_bs ?? String(i),
+                    label: monthAxis(m.month, m.month_bs),
+                    value: m.actual_mwh,
+                    target: m.contract_mwh,
+                    detail:
+                      m.variance_pct !== null ? (
+                        <TooltipRow label="Variance" value={formatPercent(m.variance_pct)} />
+                      ) : undefined,
+                  }))}
+                  formatValue={(n) => `${formatNumber(n)} MWh`}
+                  formatTick={(n) => formatNumber(n, 'en', 0)}
+                />
+              </CardBody>
+            )}
             <DataTable
               caption="Monthly generation"
               columns={columns}

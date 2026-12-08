@@ -66,7 +66,7 @@ export default function ProjectsPage() {
         }
       />
 
-      <div role="tablist" aria-label="Project lists" className="mb-4 flex gap-1 border-b border-line">
+      <div role="tablist" aria-label="Project lists" className="mb-5 flex gap-1 border-b border-line">
         {VIEWS.map((v) => (
           <button
             key={v.id}
@@ -77,7 +77,7 @@ export default function ProjectsPage() {
             aria-controls="projects-tabpanel"
             onClick={() => switchView(v.id)}
             className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm font-medium',
+              '-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors',
               view === v.id
                 ? 'border-primary text-primary'
                 : 'border-transparent text-muted hover:text-fg',
@@ -119,15 +119,16 @@ function PortfolioView({ params, update }: ViewProps) {
       key: 'name',
       header: 'Project',
       render: (p) => (
-        <div>
+        <div className="max-w-[16rem] sm:max-w-sm">
           <Link
             to={`/projects/${p.id}`}
-            className="font-medium hover:underline"
+            title={projectName(p, language)}
+            className="block truncate font-medium hover:underline"
             onClick={(e) => e.stopPropagation()}
           >
             {projectName(p, language)}
           </Link>
-          <p className="text-xs text-muted">{p.project_code}</p>
+          <p className="text-xs text-muted tabular-nums">{p.project_code}</p>
         </div>
       ),
     },
@@ -151,7 +152,7 @@ function PortfolioView({ params, update }: ViewProps) {
       header: 'Latest COD',
       hideOnMobile: true,
       render: (p) => (
-        <span title={p.latest_cod_bs ? `${p.latest_cod_bs} BS` : undefined}>
+        <span className="whitespace-nowrap tabular-nums" title={p.latest_cod_bs ? `${p.latest_cod_bs} BS` : undefined}>
           {formatDate(p.latest_cod_ad, language)}
         </span>
       ),
@@ -162,7 +163,7 @@ function PortfolioView({ params, update }: ViewProps) {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3 xl:max-w-4xl">
         <Select
           label="Stage"
           value={stage}
@@ -254,9 +255,11 @@ function CatalogView({ params, update }: ViewProps) {
       key: 'name',
       header: 'Project',
       render: (p) => (
-        <div>
-          <p className="font-medium">{projectName(p, language)}</p>
-          <p className="text-xs text-muted">{p.project_code}</p>
+        <div className="max-w-[16rem] sm:max-w-xs">
+          <p className="truncate font-medium" title={projectName(p, language)}>
+            {projectName(p, language)}
+          </p>
+          <p className="text-xs text-muted tabular-nums">{p.project_code}</p>
         </div>
       ),
     },
@@ -337,7 +340,7 @@ function CatalogView({ params, update }: ViewProps) {
         />
       )}
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3 xl:max-w-4xl">
         <Input
           label="Search the catalog"
           type="search"

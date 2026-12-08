@@ -118,7 +118,7 @@ describe('profile tab', () => {
 
     // A field whose condition is not met is left out; a missing required one says so
     expect(screen.queryByText('Headrace tunnel length')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Required, not received')).toHaveLength(1);
+    expect(screen.getAllByText('Not received')).toHaveLength(1);
     expect(screen.getAllByText('1 required missing').length).toBeGreaterThan(0);
 
     // Calculated figure, and the per-row LTV inside the collateral table

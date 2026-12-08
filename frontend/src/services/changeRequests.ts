@@ -7,7 +7,7 @@ import { api } from './api';
 
 export type ChangeType =
   | 'BUDGET_LINE' | 'LOAN_PROJECTION' | 'SETTING' | 'APPROVAL_RULE' | 'EXCHANGE_RATE' | 'BANK_IMPORT' | 'PROFILE'
-  | 'FIELD_DEFINITION' | 'FIELD_OPTION';
+  | 'FIELD_DEFINITION' | 'FIELD_OPTION' | 'OFFICIAL_VALUES';
 
 export interface BudgetLine {
   id: string;

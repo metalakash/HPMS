@@ -19,6 +19,7 @@ const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const ReportsPage = lazy(() => import('@/pages/ReportsPage'));
 const RegulatoryPage = lazy(() => import('@/pages/RegulatoryPage'));
 const SecurityPage = lazy(() => import('@/pages/SecurityPage'));
+const DataSourcesPage = lazy(() => import('@/pages/DataSourcesPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 export const routes: RouteObject[] = [
@@ -38,6 +39,7 @@ export const routes: RouteObject[] = [
       { path: 'maintenance', element: <MaintenancePage /> },
       { path: 'reports', element: <ReportsPage /> },
       { path: 'regulatory', element: <RegulatoryPage /> },
+      { path: 'data-sources', element: <DataSourcesPage /> },
       { path: 'admin', element: <AdminPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'security', element: <SecurityPage /> },

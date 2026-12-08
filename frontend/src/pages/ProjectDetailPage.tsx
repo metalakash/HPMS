@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { AxiosError } from 'axios';
 import { ArrowLeft } from 'lucide-react';
@@ -16,6 +16,7 @@ import { DataTable, type Column } from '@/components/common/DataTable';
 import { Skeleton } from '@/components/common/Skeleton';
 import { EmptyState, ErrorState } from '@/components/common/States';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { LoanPositionCard, ProjectProjectionCard } from '@/components/portfolio/ProjectCharts';
 import {
   useProject,
   useProjectDisbursements,
@@ -261,7 +262,19 @@ export default function ProjectDetailPage() {
           }
         />
       ) : (
-        <Skeleton className="mb-6 h-12 w-72" />
+        <div className="mb-6 flex flex-col gap-2">
+          <Skeleton className="h-9 w-72" />
+          <Skeleton className="h-5 w-48" />
+        </div>
+      )}
+
+      {/* The figures an officer looks for first, kept in view on every tab */}
+      {p && (
+        <dl className="-mt-3 mb-6 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <HeaderFact label="Capacity" value={formatMW(p.installed_capacity_mw, language)} />
+          <HeaderFact label="Stage" value={humanize(p.project_stage)} />
+          <HeaderFact label="Loan accounts" value={p.loan_accounts_count} />
+        </dl>
       )}
 
       {submitted && (
@@ -302,31 +315,7 @@ export default function ProjectDetailPage() {
         />
       )}
 
-      <div
-        role="tablist"
-        aria-label="Project sections"
-        className="mb-6 flex flex-wrap gap-1 border-b border-line"
-      >
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`tab-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls="project-tabpanel"
-            onClick={() => setParams(t.id === 'overview' ? {} : { tab: t.id }, { replace: true })}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm font-medium',
-              tab === t.id
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted hover:text-fg',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <SectionTabs active={tab} onSelect={(t) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true })} />
 
       <div id="project-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'profile' && <ProfileTab projectId={id} canEdit={canPropose} />}
@@ -335,7 +324,7 @@ export default function ProjectDetailPage() {
         {tab === 'land' && <LandGovernanceTab projectId={id} />}
         {tab === 'esg' && <ESGTab projectId={id} />}
         {tab === 'budget' && <BudgetTab projectId={id} />}
-        {tab === 'documents' && <DocumentsTab projectId={id} />}
+        {tab === 'documents' && <DocumentsTab projectId={id} stage={p?.project_stage} />}
         {tab === 'insurance' && <InsuranceTab projectId={id} />}
         {tab === 'esia' && <EsiaTab projectId={id} />}
         {tab === 'community' && <CommunityTab projectId={id} />}
@@ -377,6 +366,9 @@ export default function ProjectDetailPage() {
                 empty={<EmptyState title="No COD dates recorded" />}
               />
             </Card>
+
+            <LoanPositionCard projectId={id} />
+            <ProjectProjectionCard projectId={id} className="lg:col-span-2" />
 
             <div className="lg:col-span-3">
               {milestones.isError ? (
@@ -483,6 +475,77 @@ export default function ProjectDetailPage() {
         )}
       </div>
     </>
+  );
+}
+
+/** One row of section tabs that scrolls sideways when it does not fit, with a fade marking more to the right. */
+function SectionTabs({ active, onSelect }: { active: TabId; onSelect: (tab: TabId) => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const measure = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    measure();
+    el.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      el.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+
+  // A tab opened from a link may sit past the visible edge
+  useEffect(() => {
+    const el = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [active]);
+
+  return (
+    <div className="relative mb-6">
+      <div
+        ref={list}
+        role="tablist"
+        aria-label="Project sections"
+        className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-line)] [scrollbar-width:none]"
+      >
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-selected={active === t.id}
+            aria-controls="project-tabpanel"
+            onClick={() => onSelect(t.id)}
+            className={cn(
+              'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+              active === t.id
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted hover:text-fg',
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {more && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-bg to-transparent"
+        />
+      )}
+    </div>
+  );
+}
+
+function HeaderFact({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-medium tabular-nums">{value}</dd>
+    </div>
   );
 }
 

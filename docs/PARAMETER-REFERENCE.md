@@ -18,6 +18,15 @@ the default (`app_parameters`).
 | `default_icr_min` | Covenant defaults | 2.0 x | 0.5 to 10 x | Used for a facility with no sanction terms of its own. |
 | `default_ltv_max` | Covenant defaults | 70 % | 10 to 100 % | Used for a facility with no sanction terms of its own. |
 | `default_warning_margin_pct` | Covenant defaults | 8 % | 0 to 50 % | A ratio within this share of its threshold is reported as a warning rather than compliant. |
+| `position_delay_months` | Portfolio position | 3 months | 0 to 36 months | A project under construction counts as delayed once its expected COD is this many months past the original COD. |
+| `position_npl_amber_pct` | Portfolio position | 3 % | 0 to 100 % | Share of classified outstanding that is substandard, doubtful or loss. |
+| `position_npl_red_pct` | Portfolio position | 5 % | 0 to 100 % | Share of classified outstanding that is substandard, doubtful or loss. |
+| `position_breach_amber_pct` | Portfolio position | 5 % | 0 to 100 % | Share of outstanding exposure in projects whose latest covenant test was breached. |
+| `position_breach_red_pct` | Portfolio position | 10 % | 0 to 100 % | Share of outstanding exposure in projects whose latest covenant test was breached. |
+| `position_delay_amber_pct` | Portfolio position | 20 % | 0 to 100 % | Share of the exposure in projects under construction that sits in delayed projects. |
+| `position_delay_red_pct` | Portfolio position | 40 % | 0 to 100 % | Share of the exposure in projects under construction that sits in delayed projects. |
+| `position_borrower_amber_pct` | Portfolio position | 10 % | 0 to 100 % | Share of outstanding exposure owed by the largest single borrower. |
+| `position_borrower_red_pct` | Portfolio position | 15 % | 0 to 100 % | Share of outstanding exposure owed by the largest single borrower. |
 
 ## 2. Approval rules
 
@@ -55,6 +64,7 @@ their own change and the two checks of a two-step rule come from different peopl
 | `FIELD_DEFINITION` | admin | bank-wide |
 | `FIELD_OPTION` | admin | bank-wide |
 | `LOAN_PROJECTION` | admin, maker | a project the proposer may update |
+| `OFFICIAL_VALUES` | admin, maker | a project the proposer may update |
 | `PROFILE` | admin, maker | a project the proposer may update |
 | `SETTING` | admin | bank-wide |
 

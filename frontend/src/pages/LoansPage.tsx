@@ -30,7 +30,7 @@ type Loan = LoanAccountListItem & {
 /** An amount in the facility's own currency; a foreign one also shows its NPR equivalent at today's rate. */
 function Amount({ loan, value, npr, language }: { loan: Loan; value: string | null; npr?: string | null; language: 'en' | 'ne' }) {
   const currency = loan.currency_code ?? 'NPR';
-  if (currency === 'NPR') return <>{formatNPR(value, language)}</>;
+  if (currency === 'NPR') return <span className="whitespace-nowrap">{formatNPR(value, language)}</span>;
   const own = value === null ? '—' : `${currency} ${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
   return (
     <span>
@@ -70,7 +70,7 @@ export default function LoansPage() {
       header: 'Project',
       render: (l) => (
         <div>
-          <p className="font-medium">{l.project_code}</p>
+          <p className="font-medium tabular-nums">{l.project_code}</p>
           <p className="text-xs text-muted">{humanize(l.facility_type)}</p>
         </div>
       ),
@@ -105,7 +105,7 @@ export default function LoansPage() {
       key: 'maturity',
       header: 'Maturity',
       hideOnMobile: true,
-      render: (l) => formatDate(l.maturity_ad, language),
+      render: (l) => <span className="whitespace-nowrap tabular-nums">{formatDate(l.maturity_ad, language)}</span>,
     },
     {
       key: 'sync',
@@ -129,7 +129,7 @@ export default function LoansPage() {
       />
       <BulkImportModal isOpen={importing} onClose={() => setImporting(false)} />
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3 xl:max-w-4xl">
         <Select
           label="CBS sync status"
           value={status}

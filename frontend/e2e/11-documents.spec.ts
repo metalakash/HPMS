@@ -42,20 +42,26 @@ test.describe('11. Documents', () => {
     // Saved on the server: still there after a reload
     await page.reload();
     await page.getByRole('button', { name: new RegExp(title) }).click();
-    const versions = page.getByRole('dialog');
-    await expect(versions.getByText('Version 1')).toBeVisible();
+    // The PDF opens beside the list
+    const viewer = page.getByRole('region', { name: `Viewer: ${title}` });
+    await expect(viewer.getByText('Version 1')).toBeVisible();
+    await expect(viewer.getByTitle('Preview of sanction-letter.pdf')).toHaveAttribute('src', /^blob:/);
     expect(sha256(await downloaded(page, 'Download v1'))).toBe(sha256(first));
 
-    await versions.getByLabel('File').setInputFiles({ name: 'sanction-letter-v2.pdf', mimeType: 'application/pdf', buffer: second });
-    await versions.getByLabel('What changed').fill('Revised after the annual review');
-    await versions.getByRole('button', { name: 'Upload version' }).click();
-    await expect(versions.getByText('Version 2')).toBeVisible();
+    await viewer.getByRole('button', { name: 'New version' }).click();
+    const upload = page.getByRole('dialog');
+    await upload.getByLabel('File').setInputFiles({ name: 'sanction-letter-v2.pdf', mimeType: 'application/pdf', buffer: second });
+    await upload.getByLabel('What changed').fill('Revised after the annual review');
+    await upload.getByRole('button', { name: 'Upload version' }).click();
+    await expect(upload).toBeHidden();
+    await expect(viewer.getByText('Version 2')).toBeVisible();
+    await expect(viewer.getByTitle('Preview of sanction-letter-v2.pdf')).toBeVisible();
 
     await page.reload();
     await page.getByRole('button', { name: new RegExp(title) }).click();
     expect(sha256(await downloaded(page, 'Download v2'))).toBe(sha256(second));
     expect(sha256(await downloaded(page, 'Download v1'))).toBe(sha256(first));
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Close viewer' }).click();
 
     // Archive: hidden from the list, still there with "Show archived"
     const row = page.getByRole('row', { name: new RegExp(title) });
@@ -76,11 +82,14 @@ test.describe('11. Documents', () => {
     await expect(page.getByRole('button', { name: 'File a document' })).toHaveCount(0);
 
     // The seeded letter, not one another test may be filing on the same project at the same time
-    await page.getByRole('button', { name: /Sanction letter/ }).filter({ hasNotText: 'E2E' }).first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('Version 2')).toBeVisible();
+    await page.getByRole('table', { name: 'Documents' }).getByRole('button', { name: /Sanction letter/ }).filter({ hasNotText: 'E2E' }).first().click();
+    const viewer = page.getByRole('region', { name: /^Viewer: Sanction letter/ });
+    await expect(viewer.getByText('Version 2')).toBeVisible();
     const file = await downloaded(page, 'Download v1');
     expect(file.subarray(0, 4).toString()).toBe('%PDF');
-    await expect(dialog.getByRole('button', { name: 'Upload version' })).toHaveCount(0);
+    await expect(viewer.getByRole('button', { name: 'New version' })).toHaveCount(0);
+    // An auditor sees the checklist but cannot file from it
+    await expect(page.getByRole('list', { name: 'Required documents' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^File / })).toHaveCount(0);
   });
 });

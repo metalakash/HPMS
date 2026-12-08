@@ -77,11 +77,11 @@ export function ProjectionPlanModal({ projectId, projectName, onClose, onSubmitt
         <table className="w-full min-w-[520px] text-sm">
           <caption className="sr-only">Planned figures by quarter</caption>
           <thead>
-            <tr className="text-left text-xs uppercase text-muted">
-              <th className="py-1 pr-2">Quarter</th>
-              <th className="py-1 pr-2">Disbursement (NPR)</th>
-              <th className="py-1 pr-2">Repayment (NPR)</th>
-              <th className="py-1 text-right">Outstanding</th>
+            <tr className="text-left text-xs font-medium text-muted">
+              <th scope="col" className="py-1 pr-2 font-medium">Quarter</th>
+              <th scope="col" className="py-1 pr-2 font-medium">Disbursement (NPR)</th>
+              <th scope="col" className="py-1 pr-2 font-medium">Repayment (NPR)</th>
+              <th scope="col" className="py-1 text-right font-medium">Outstanding</th>
             </tr>
           </thead>
           <tbody>

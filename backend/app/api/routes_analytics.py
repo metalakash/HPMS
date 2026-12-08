@@ -2,6 +2,8 @@
 
 Implements:
 - GET /api/v1/analytics/portfolio — portfolio-level metrics
+- GET /api/v1/analytics/portfolio/breakdown — exposure by pipeline status and province, largest exposures
+- GET /api/v1/analytics/position — headline figures with status, coverage and definitions
 - GET /api/v1/analytics/project/{id} — per-project analytics
 """
 
@@ -21,7 +23,16 @@ from backend.app.models.financial import LoanAccount
 from backend.app.security.auth_middleware import CurrentUser, get_current_user
 from backend.app.security.rls_service import RLSService
 from backend.app.schemas.common import ApiResponse, ResponseMeta, AuditMetadata
-from backend.app.schemas.analytics import PortfolioMetricsResponse, ProjectAnalyticsResponse
+from backend.app.models.project import PipelineStatus
+from backend.app.services import portfolio_position
+from backend.app.schemas.analytics import (
+    ExposureGroup,
+    PortfolioBreakdownResponse,
+    PortfolioPositionResponse,
+    PortfolioMetricsResponse,
+    ProjectAnalyticsResponse,
+    ProjectExposure,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/analytics", tags=["analytics"])
@@ -117,6 +128,132 @@ async def get_portfolio_metrics(
         data=metrics,
         meta=_get_response_meta(),
         audit=_get_audit_metadata(user_id=current_user.username, action="read_portfolio_metrics"),
+    )
+
+
+TOP_EXPOSURES = 10
+STATUS_ORDER = [s.value for s in PipelineStatus]
+
+
+def _npr(value) -> Decimal:
+    """Rupees to the paisa: the FX conversion leaves more places than an amount has."""
+    return Decimal(value).quantize(Decimal("0.01"))
+
+
+def _group(key: Optional[str], rows: list) -> ExposureGroup:
+    return ExposureGroup(
+        key=key,
+        projects=len(rows),
+        capacity_mw=sum((Decimal(r.capacity) for r in rows), Decimal("0")),
+        sanctioned_amount=_npr(sum((r.sanctioned for r in rows), Decimal("0"))),
+        disbursed_amount=_npr(sum((r.disbursed for r in rows), Decimal("0"))),
+        outstanding_principal=_npr(sum((r.outstanding for r in rows), Decimal("0"))),
+    )
+
+
+@router.get("/portfolio/breakdown", response_model=ApiResponse[PortfolioBreakdownResponse])
+async def get_portfolio_breakdown(
+    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+) -> ApiResponse[PortfolioBreakdownResponse]:
+    """The bank's portfolio split by pipeline status and by province, with the largest exposures.
+
+    Covers the bank-financed projects the viewer may see (catalog records carry no exposure).
+    Amounts are converted to NPR at each account's stored rate, so a foreign-currency facility
+    adds up with the rest. A project with no loan account still counts, with zero exposure.
+    """
+    authorized_ids = await RLSService.get_authorized_project_ids(db, current_user)
+
+    to_npr = func.coalesce(LoanAccount.fx_rate_to_npr, Decimal("1"))
+    loans = (
+        select(
+            LoanAccount.project_id.label("project_id"),
+            func.sum(LoanAccount.sanctioned_amount * to_npr).label("sanctioned"),
+            func.sum(func.coalesce(LoanAccount.disbursed_amount, 0) * to_npr).label("disbursed"),
+            func.sum(func.coalesce(LoanAccount.outstanding_principal, 0) * to_npr).label("outstanding"),
+        )
+        .group_by(LoanAccount.project_id)
+        .subquery()
+    )
+    query = (
+        select(
+            Project.id,
+            Project.project_code,
+            Project.name_en,
+            Project.name_np,
+            Project.province,
+            Project.pipeline_status,
+            func.coalesce(Project.installed_capacity_mw, 0).label("capacity"),
+            func.coalesce(loans.c.sanctioned, 0).label("sanctioned"),
+            func.coalesce(loans.c.disbursed, 0).label("disbursed"),
+            func.coalesce(loans.c.outstanding, 0).label("outstanding"),
+        )
+        .outerjoin(loans, loans.c.project_id == Project.id)
+        .where(Project.id.in_(authorized_ids), Project.is_bank_financed.is_(True))
+    )
+    rows = (await db.execute(query)).all() if authorized_ids else []
+
+    by_status = []
+    for status in STATUS_ORDER + sorted({r.pipeline_status for r in rows} - set(STATUS_ORDER)):
+        members = [r for r in rows if r.pipeline_status == status]
+        if members:
+            by_status.append(_group(status, members))
+
+    provinces = sorted({r.province for r in rows if r.province})
+    by_province = sorted(
+        (_group(p, [r for r in rows if r.province == p]) for p in provinces),
+        key=lambda g: (-g.outstanding_principal, g.key),
+    )
+    unrecorded = [r for r in rows if not r.province]
+    if unrecorded:
+        by_province.append(_group(None, unrecorded))
+
+    largest = sorted((r for r in rows if r.outstanding > 0), key=lambda r: (-r.outstanding, r.project_code))
+    top_exposures = [
+        ProjectExposure(
+            project_id=str(r.id),
+            project_code=r.project_code,
+            name_en=r.name_en,
+            name_np=r.name_np,
+            pipeline_status=r.pipeline_status,
+            installed_capacity_mw=Decimal(r.capacity),
+            sanctioned_amount=_npr(r.sanctioned),
+            disbursed_amount=_npr(r.disbursed),
+            outstanding_principal=_npr(r.outstanding),
+        )
+        for r in largest[:TOP_EXPOSURES]
+    ]
+
+    return ApiResponse(
+        data=PortfolioBreakdownResponse(
+            totals=_group(None, rows),
+            by_status=by_status,
+            by_province=by_province,
+            top_exposures=top_exposures,
+        ),
+        meta=_get_response_meta(),
+        audit=_get_audit_metadata(user_id=current_user.username, action="read_portfolio_breakdown"),
+    )
+
+
+@router.get("/position", response_model=ApiResponse[PortfolioPositionResponse])
+async def get_portfolio_position(
+    db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+) -> ApiResponse[PortfolioPositionResponse]:
+    """The portfolio's position in five headline figures: exposure, non-performing loans, covenant
+    breaches, construction delay and concentration.
+
+    Each figure has a red/amber/green status from the bank's thresholds (Settings), how many projects
+    and how much exposure it covers, and its definition. Scoped to the bank-financed projects the
+    viewer may see.
+    """
+    authorized_ids = await RLSService.get_authorized_project_ids(db, current_user)
+    data = await portfolio_position.load(db, authorized_ids or [])
+    return ApiResponse(
+        data=PortfolioPositionResponse(**data),
+        meta=_get_response_meta(),
+        audit=_get_audit_metadata(user_id=current_user.username, action="read_portfolio_position"),
     )
 
 

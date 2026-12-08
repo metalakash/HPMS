@@ -70,16 +70,20 @@ function Summary({ upload }: { upload: BankImport }) {
         {requestBadge(upload)}
       </div>
 
-      <p className="text-sm">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <Badge tone={s.agrees ? 'success' : 'danger'}>{s.agrees ? 'Adds up' : 'Does not add up'}</Badge>
-        <span className="ml-2">
+        <span>
           {s.borrowers} borrowers, {s.as_of.replace('Principal Outst as on', 'position as on')}.
           {!s.agrees && ' The rows must add up to the workbook\'s own totals before it can be loaded.'}
         </span>
       </p>
 
-      <DataTable caption="Totals against the workbook" columns={TOTAL_COLUMNS} rows={s.totals} rowKey={(t) => t.field} />
-      <DataTable caption="Facilities by status (from the row colours)" columns={STATUS_COLUMNS} rows={s.statuses} rowKey={(r) => r.status} />
+      <div className="overflow-hidden rounded-md border border-line">
+        <DataTable caption="Totals against the workbook" columns={TOTAL_COLUMNS} rows={s.totals} rowKey={(t) => t.field} />
+      </div>
+      <div className="overflow-hidden rounded-md border border-line">
+        <DataTable caption="Facilities by status (from the row colours)" columns={STATUS_COLUMNS} rows={s.statuses} rowKey={(r) => r.status} />
+      </div>
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         <div>
@@ -181,7 +185,7 @@ export function BankImportCard() {
             <input
               type="file"
               accept=".xlsx"
-              className="text-sm font-normal"
+              className="text-sm font-normal text-muted file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:border file:border-line file:bg-surface-2 file:px-3 file:text-sm file:font-medium file:text-fg hover:file:bg-surface"
               onChange={(event) => setProjection(event.target.files?.[0] ?? null)}
             />
           </label>
@@ -190,7 +194,7 @@ export function BankImportCard() {
             <input
               type="file"
               accept=".xlsx"
-              className="text-sm font-normal"
+              className="text-sm font-normal text-muted file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:border file:border-line file:bg-surface-2 file:px-3 file:text-sm file:font-medium file:text-fg hover:file:bg-surface"
               onChange={(event) => setGeneration(event.target.files?.[0] ?? null)}
             />
           </label>
@@ -199,7 +203,7 @@ export function BankImportCard() {
           </Button>
         </form>
         {preview.isError && (
-          <p role="alert" className="mt-3 text-sm text-danger">
+          <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger">
             {getErrorMessage(preview.error)}
           </p>
         )}

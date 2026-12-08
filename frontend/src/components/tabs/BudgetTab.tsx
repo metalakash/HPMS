@@ -213,18 +213,20 @@ export function BudgetTab({ projectId }: { projectId: string }) {
               )
             }
           />
-          <CardBody>
-            {notice && <p role="status" className="mb-4 rounded-md bg-success-soft p-3 text-sm text-success">{notice} Track it under Approvals.</p>}
-            {budget.lines.length > 0 && (
-              <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Figure label="Budget" value={`NPR ${formatNpr(budget.totals.budgeted_amount)}`} />
-                <Figure label="Actual" value={`NPR ${formatNpr(budget.totals.actual_amount)}`} />
-                <Figure label="Variance" value={<VarianceBadge line={budget.totals} plain />} />
-                <Figure label="Heads over budget" value={budget.totals.overspent_lines} />
-              </dl>
-            )}
-            <DataTable caption="Budget and cost" columns={columns} rows={budget.lines} rowKey={(l) => l.id} empty={<EmptyState title="No budget recorded" />} />
-          </CardBody>
+          {(notice || budget.lines.length > 0) && (
+            <CardBody className="flex flex-col gap-4 border-b border-line">
+              {notice && <p role="status" className="rounded-md bg-success-soft p-3 text-sm text-success">{notice} Track it under Approvals.</p>}
+              {budget.lines.length > 0 && (
+                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Figure label="Budget" value={`NPR ${formatNpr(budget.totals.budgeted_amount)}`} />
+                  <Figure label="Actual" value={`NPR ${formatNpr(budget.totals.actual_amount)}`} />
+                  <Figure label="Variance" value={<VarianceBadge line={budget.totals} plain />} />
+                  <Figure label="Heads over budget" value={budget.totals.overspent_lines} />
+                </dl>
+              )}
+            </CardBody>
+          )}
+          <DataTable caption="Budget and cost" columns={columns} rows={budget.lines} rowKey={(l) => l.id} empty={<EmptyState title="No budget recorded" />} />
           {open === 'change' && (
             <ChangeBudgetModal projectId={projectId} lines={budget.lines} onClose={() => setOpen(null)} onSubmitted={(m) => { setNotice(m); setOpen(null); }} />
           )}

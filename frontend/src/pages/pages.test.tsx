@@ -108,6 +108,28 @@ describe('DashboardPage', () => {
     expect(within(table).getByText('216 MW')).toBeInTheDocument();
   });
 
+  it('charts the loan book by status and province, with the largest exposures', async () => {
+    signIn();
+    renderRoute('/');
+
+    expect(await screen.findByText('across 3 projects · 210 MW')).toBeInTheDocument();
+    expect(screen.getByText('NPR 240 Cr sanctioned and not yet drawn')).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'Drawn of sanctioned' })).toHaveAttribute('aria-valuenow', '60');
+
+    const byStatus = within(await screen.findByRole('list', { name: 'Outstanding by pipeline status' }));
+    expect(byStatus.getByText('Under construction')).toBeInTheDocument();
+    expect(byStatus.getByText('NPR 180 Cr')).toBeInTheDocument();
+    expect(byStatus.getByText('60%')).toBeInTheDocument();
+
+    const byProvince = within(screen.getByRole('list', { name: 'Outstanding by province' }));
+    expect(byProvince.getByText('Province not recorded')).toBeInTheDocument();
+
+    const largest = within(screen.getByRole('list', { name: 'Largest exposures' }));
+    expect(largest.getByRole('link', { name: /Kali Gandaki B/ })).toHaveAttribute('href', '/projects/p-2');
+    // No repayment plans in the default mock: the projection card says so rather than drawing nothing
+    expect(await screen.findByText('No projection on file')).toBeInTheDocument();
+  });
+
   it('shows Nepali project names when the language is ne', async () => {
     signIn();
     useUIStore.getState().setLanguage('ne');

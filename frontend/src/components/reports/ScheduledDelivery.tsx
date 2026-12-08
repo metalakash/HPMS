@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { Card, CardBody, CardHeader } from '@/components/common/Card';
+import { Card, CardHeader } from '@/components/common/Card';
 import { DataTable, type Column } from '@/components/common/DataTable';
 import { Input, Select } from '@/components/common/Field';
 import { EmptyState, ErrorState } from '@/components/common/States';
@@ -103,7 +103,7 @@ function AddScheduleModal({ onClose }: { onClose: () => void }) {
           error={badEmails.length ? `Not an email address: ${badEmails.join(', ')}` : undefined}
         />
       </div>
-      {create.isError && <p className="mt-3 text-sm text-danger">{getErrorMessage(create.error)}</p>}
+      {create.isError && <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger">{getErrorMessage(create.error)}</p>}
     </BaseModal>
   );
 }
@@ -113,25 +113,23 @@ function RunHistory({ schedule }: { schedule: ReportSchedule }) {
   return (
     <Card className="mt-4">
       <CardHeader title={`Runs of ${schedule.name}`} description="The 50 most recent" />
-      <CardBody>
-        {runs.isError ? (
-          <ErrorState error={runs.error} onRetry={() => runs.refetch()} />
-        ) : (
-          <DataTable
-            caption={`Runs of ${schedule.name}`}
-            rows={runs.data ?? []}
-            rowKey={(r) => r.id}
-            columns={[
-              { key: 'started', header: 'Started', render: (r) => formatDate(r.started_at) },
-              { key: 'status', header: 'Status', render: (r) => <Badge tone={r.status === 'success' ? 'success' : r.status === 'failed' ? 'danger' : 'neutral'}>{humanize(r.status)}</Badge> },
-              { key: 'records', header: 'Records', align: 'right', hideOnMobile: true, render: (r) => r.record_count ?? '—' },
-              { key: 'emails', header: 'Emails sent', align: 'right', hideOnMobile: true, render: (r) => r.emails_sent ?? '—' },
-              { key: 'error', header: 'Error', hideOnMobile: true, render: (r) => r.error ?? '—' },
-            ]}
-            empty={<EmptyState title="No runs yet" />}
-          />
-        )}
-      </CardBody>
+      {runs.isError ? (
+        <ErrorState error={runs.error} onRetry={() => runs.refetch()} />
+      ) : (
+        <DataTable
+          caption={`Runs of ${schedule.name}`}
+          rows={runs.data ?? []}
+          rowKey={(r) => r.id}
+          columns={[
+            { key: 'started', header: 'Started', render: (r) => formatDate(r.started_at) },
+            { key: 'status', header: 'Status', render: (r) => <Badge tone={r.status === 'success' ? 'success' : r.status === 'failed' ? 'danger' : 'neutral'}>{humanize(r.status)}</Badge> },
+            { key: 'records', header: 'Records', align: 'right', hideOnMobile: true, render: (r) => r.record_count ?? '—' },
+            { key: 'emails', header: 'Emails sent', align: 'right', hideOnMobile: true, render: (r) => r.emails_sent ?? '—' },
+            { key: 'error', header: 'Error', hideOnMobile: true, render: (r) => r.error ?? '—' },
+          ]}
+          empty={<EmptyState title="No runs yet" />}
+        />
+      )}
     </Card>
   );
 }
@@ -151,7 +149,7 @@ export function ScheduledDelivery() {
   const sourceLabel = (key: string) => sources.data?.find((s) => s.key === key)?.label ?? humanize(key);
 
   const columns: Column<ReportSchedule>[] = [
-    { key: 'name', header: 'Schedule', render: (s) => s.name },
+    { key: 'name', header: 'Schedule', render: (s) => <span className="font-medium">{s.name}</span> },
     { key: 'report', header: 'Report', hideOnMobile: true, render: (s) => sourceLabel(s.report_id) },
     { key: 'when', header: 'When', render: (s) => scheduleLabel(s.schedule) },
     { key: 'format', header: 'Format', hideOnMobile: true, render: (s) => s.export_format.toUpperCase() },
@@ -173,7 +171,7 @@ export function ScheduledDelivery() {
       header: '',
       align: 'right',
       render: (s) => (
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-1 whitespace-nowrap">
           <Button variant="ghost" size="sm" onClick={() => setViewing(s)}>History</Button>
           {isAdmin && (
             <>
@@ -194,23 +192,23 @@ export function ScheduledDelivery() {
           description="Reports emailed on a timetable"
           actions={isAdmin ? <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Schedule a report</Button> : undefined}
         />
-        <CardBody>
-          {schedules.isError ? (
-            <ErrorState error={schedules.error} onRetry={() => schedules.refetch()} />
-          ) : (
-            <DataTable
-              caption="Scheduled reports"
-              columns={columns}
-              rows={schedules.data ?? []}
-              rowKey={(s) => s.id}
-              empty={<EmptyState title="No scheduled reports" description={isAdmin ? 'Schedule one to have it emailed automatically.' : undefined} />}
-            />
-          )}
-          {(toggle.isError || runNow.isError || remove.isError) && (
-            <p className="mt-3 text-sm text-danger">{getErrorMessage(toggle.error ?? runNow.error ?? remove.error)}</p>
-          )}
-          {runNow.isSuccess && <p className="mt-3 text-sm text-muted">Run finished. See its history for the result.</p>}
-        </CardBody>
+        {schedules.isError ? (
+          <ErrorState error={schedules.error} onRetry={() => schedules.refetch()} />
+        ) : (
+          <DataTable
+            caption="Scheduled reports"
+            columns={columns}
+            rows={schedules.data ?? []}
+            rowKey={(s) => s.id}
+            empty={<EmptyState title="No scheduled reports" description={isAdmin ? 'Schedule one to have it emailed automatically.' : undefined} />}
+          />
+        )}
+        {(toggle.isError || runNow.isError || remove.isError) && (
+          <p role="alert" className="border-t border-line bg-danger-soft px-4 py-3 text-sm text-danger">
+            {getErrorMessage(toggle.error ?? runNow.error ?? remove.error)}
+          </p>
+        )}
+        {runNow.isSuccess && <p className="border-t border-line px-4 py-3 text-sm text-muted">Run finished. See its history for the result.</p>}
       </Card>
       {viewing && <RunHistory schedule={viewing} />}
       {adding && <AddScheduleModal onClose={() => setAdding(false)} />}

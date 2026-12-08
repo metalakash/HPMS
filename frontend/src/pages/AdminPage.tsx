@@ -137,7 +137,7 @@ function UserChangeModal({ editing, onClose }: { editing: Editing; onClose: () =
           </p>
         )}
         <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-        {change.error ? <p role="alert" className="text-sm text-danger">{getErrorMessage(change.error)}</p> : null}
+        {change.error ? <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger">{getErrorMessage(change.error)}</p> : null}
       </div>
     </BaseModal>
   );
@@ -168,7 +168,7 @@ function DemoDataCard() {
           </p>
         )}
         {reset.isError && (
-          <p role="alert" className="mt-3 text-sm text-danger">
+          <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger">
             {getErrorMessage(reset.error)}
           </p>
         )}
@@ -206,7 +206,7 @@ export default function AdminPage() {
         user.username === me ? (
           <span className="text-xs text-muted">You</span>
         ) : (
-          <span className="flex justify-end gap-1">
+          <span className="flex justify-end gap-1 whitespace-nowrap">
             <Button variant="ghost" size="sm" onClick={() => setEditing({ account: user, kind: 'role' })}>Role</Button>
             <Button variant="ghost" size="sm" onClick={() => setEditing({ account: user, kind: 'status' })}>
               {user.is_active ? 'Block' : 'Unblock'}
@@ -237,7 +237,7 @@ export default function AdminPage() {
         <StatCard
           label="Audit log"
           icon={<ShieldCheck className="size-4" />}
-          value={chain.data ? (chain.data.ok ? 'Chain intact' : 'Chain broken') : '—'}
+          value={chain.data ? (chain.data.ok ? 'Chain intact' : <span className="text-danger">Chain broken</span>) : '—'}
           hint={chain.data?.ok ? `${chain.data.rows_checked} entries verified` : undefined}
           loading={chain.isLoading}
         />
@@ -249,7 +249,9 @@ export default function AdminPage() {
           {users.isError ? (
             <ErrorState error={users.error} onRetry={() => void users.refetch()} />
           ) : users.isLoading ? (
-            <Skeleton className="h-48 w-full" />
+            <div className="p-4">
+              <Skeleton className="h-48 w-full" />
+            </div>
           ) : (
             <DataTable
               caption="User accounts"
@@ -307,16 +309,16 @@ export default function AdminPage() {
               ) : !chain.data ? (
                 <Skeleton className="h-16 w-full" />
               ) : chain.data.ok ? (
-                <p className="text-sm">
+                <p className="flex flex-wrap items-center gap-2 text-sm">
                   <Badge tone="success">Intact</Badge>
-                  <span className="ml-2">
+                  <span>
                     All {chain.data.rows_checked} entries link to the one before them.
                   </span>
                 </p>
               ) : (
-                <p className="text-sm" role="alert">
+                <p className="flex flex-wrap items-center gap-2 text-sm" role="alert">
                   <Badge tone="danger">Broken</Badge>
-                  <span className="ml-2">{chain.data.problem}</span>
+                  <span>{chain.data.problem}</span>
                 </p>
               )}
             </CardBody>

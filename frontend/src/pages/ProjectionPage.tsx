@@ -41,7 +41,7 @@ export default function ProjectionPage() {
       header: 'Quarter',
       render: (q) => (
         <>
-          <span className="font-medium">
+          <span className="whitespace-nowrap font-medium">
             FY {q.fiscal_year} · {q.label}
           </span>
           <span className="block text-xs text-muted">
@@ -122,9 +122,14 @@ export default function ProjectionPage() {
       key: 'project',
       header: 'Borrower',
       render: (b) => (
-        <Link to={`/projects/${b.project_id}`} className="font-medium text-primary hover:underline">
-          {b.project_name}
-          <span className="block text-xs font-normal text-muted">{b.project_code}</span>
+        <Link
+          to={`/projects/${b.project_id}`}
+          className="block max-w-[16rem] font-medium text-primary hover:underline sm:max-w-xs"
+        >
+          <span className="block truncate" title={b.project_name}>
+            {b.project_name}
+          </span>
+          <span className="block text-xs font-normal text-muted tabular-nums">{b.project_code}</span>
         </Link>
       ),
     },
@@ -221,7 +226,11 @@ export default function ProjectionPage() {
                 description={`The plan as it was prepared from the opening position. Quarters whose date has passed are not compared with what happened.${hasNewLoans ? ' The last column adds lending the bank plans but has not yet approved.' : ''}`}
               />
               {projection.isLoading ? (
-                <Skeleton className="h-48 w-full" />
+                <div className="flex flex-col gap-3 p-4" aria-hidden="true">
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <Skeleton key={i} className="h-5 w-full" />
+                  ))}
+                </div>
               ) : (
                 <DataTable
                   caption="Projected disbursement, repayment and outstanding by fiscal quarter"

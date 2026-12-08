@@ -16,7 +16,9 @@ export function Badge({ tone = 'neutral', children }: { tone?: BadgeTone; childr
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium',
+        // A faint ring in the text colour keeps the pill's edge visible on any surface, in both themes.
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-2xs font-semibold',
+        'ring-1 ring-inset ring-current/15',
         TONES[tone],
       )}
     >

@@ -2,6 +2,7 @@ import {
   Banknote,
   CalendarClock,
   ClipboardCheck,
+  Database,
   FileSpreadsheet,
   FolderKanban,
   Gauge,
@@ -23,14 +24,31 @@ export interface NavItem {
   /** False until the backend exposes REST routes for this area. */
   available: boolean;
   roles?: string[];
+  /** Sidebar group the item is listed under (presentation only; order is NAV_ITEMS order). */
+  section?: NavSection;
 }
 
+export type NavSection = 'portfolio' | 'oversight' | 'admin';
+
+/** Sidebar group headings, in display order. */
+export const NAV_SECTIONS: { id: NavSection; label: string }[] = [
+  { id: 'portfolio', label: 'Portfolio' },
+  { id: 'oversight', label: 'Oversight' },
+  { id: 'admin', label: 'Administration' },
+];
+
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, available: true },
-  { to: '/projects', label: 'Projects', icon: FolderKanban, available: true },
-  { to: '/loans', label: 'Loan accounts', icon: Banknote, available: true },
-  { to: '/projection', label: 'Loan projection', icon: TrendingUp, available: true },
-  { to: '/energy-financing', label: 'Energy financing', icon: Gauge, available: true },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, available: true, section: 'portfolio' },
+  { to: '/projects', label: 'Projects', icon: FolderKanban, available: true, section: 'portfolio' },
+  { to: '/loans', label: 'Loan accounts', icon: Banknote, available: true, section: 'portfolio' },
+  { to: '/projection', label: 'Loan projection', icon: TrendingUp, available: true, section: 'portfolio' },
+  {
+    to: '/energy-financing',
+    label: 'Energy financing',
+    icon: Gauge,
+    available: true,
+    section: 'portfolio',
+  },
   {
     to: '/approvals',
     label: 'Approvals',
@@ -38,16 +56,39 @@ export const NAV_ITEMS: NavItem[] = [
     available: true,
     // Everyone the approval queue shows anything to
     roles: ['maker', 'approver', 'auditor', 'admin'],
+    section: 'oversight',
   },
-  { to: '/compliance', label: 'Compliance', icon: ShieldCheck, available: true },
-  { to: '/analytics', label: 'Analytics', icon: LineChart, available: true },
-  { to: '/maintenance', label: 'Maintenance', icon: Wrench, available: true },
+  { to: '/compliance', label: 'Compliance', icon: ShieldCheck, available: true, section: 'oversight' },
+  { to: '/analytics', label: 'Analytics', icon: LineChart, available: true, section: 'oversight' },
+  { to: '/maintenance', label: 'Maintenance', icon: Wrench, available: true, section: 'oversight' },
   // The report builder is open to the roles that see the whole portfolio
-  { to: '/reports', label: 'Reports', icon: FileSpreadsheet, available: true, roles: ['admin', 'auditor'] },
-  { to: '/regulatory', label: 'Regulatory', icon: CalendarClock, available: true },
-  { to: '/security', label: 'Security', icon: KeyRound, available: true },
-  { to: '/admin', label: 'Admin', icon: Settings, available: true, roles: ['admin'] },
-  { to: '/settings', label: 'Settings', icon: SlidersHorizontal, available: true, roles: ['admin'] },
+  {
+    to: '/reports',
+    label: 'Reports',
+    icon: FileSpreadsheet,
+    available: true,
+    roles: ['admin', 'auditor'],
+    section: 'oversight',
+  },
+  { to: '/regulatory', label: 'Regulatory', icon: CalendarClock, available: true, section: 'oversight' },
+  {
+    to: '/data-sources',
+    label: 'Data sources',
+    icon: Database,
+    available: true,
+    roles: ['maker', 'approver', 'auditor', 'admin'],
+    section: 'oversight',
+  },
+  { to: '/security', label: 'Security', icon: KeyRound, available: true, section: 'admin' },
+  { to: '/admin', label: 'Admin', icon: Settings, available: true, roles: ['admin'], section: 'admin' },
+  {
+    to: '/settings',
+    label: 'Settings',
+    icon: SlidersHorizontal,
+    available: true,
+    roles: ['admin'],
+    section: 'admin',
+  },
 ];
 
 export function visibleNavItems(roles: string[] | undefined): NavItem[] {

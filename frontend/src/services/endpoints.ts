@@ -29,6 +29,8 @@ import type {
   EnergyFinancing,
   LoanProjection,
   PerformanceRow,
+  PortfolioBreakdown,
+  PortfolioPosition,
   PortfolioMaintenance,
   UserAccount,
   ProjectDetail,
@@ -172,6 +174,14 @@ export const portfolioApi = {
     api.get<ApiResponse<EnergyFinancing>>('/api/v1/energy-financing').then((r) => r.data.data),
   projection: () =>
     api.get<ApiResponse<LoanProjection>>('/api/v1/loans/projection').then((r) => r.data.data),
+  /** Exposure by pipeline status and province, and the largest exposures, in NPR. */
+  breakdown: () =>
+    api
+      .get<ApiResponse<PortfolioBreakdown>>('/api/v1/analytics/portfolio/breakdown')
+      .then((r) => r.data.data),
+  /** The headline figures, each with its status, coverage and definition. */
+  position: () =>
+    api.get<ApiResponse<PortfolioPosition>>('/api/v1/analytics/position').then((r) => r.data.data),
 };
 
 export const adminApi = {

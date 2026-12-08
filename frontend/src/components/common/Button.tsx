@@ -6,15 +6,15 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-primary text-primary-fg hover:bg-primary-hover',
-  secondary: 'border border-line bg-surface text-fg hover:bg-surface-2',
+  primary: 'bg-primary text-primary-fg shadow-card hover:bg-primary-hover',
+  secondary: 'border border-line-strong bg-surface text-fg shadow-card hover:bg-surface-2',
   ghost: 'text-fg hover:bg-surface-2',
-  danger: 'bg-danger text-white hover:opacity-90 dark:text-black',
+  danger: 'bg-danger text-danger-fg shadow-card hover:opacity-90',
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'h-8 gap-1.5 px-3 text-sm',
-  md: 'h-10 gap-2 px-4 text-sm',
+  sm: 'h-7 gap-1.5 px-2.5 text-[13px] [&_svg]:size-3.5',
+  md: 'h-9 gap-2 px-3.5 text-sm',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -39,8 +39,9 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex items-center justify-center rounded-md font-medium transition-colors',
-        'disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex select-none items-center justify-center whitespace-nowrap rounded-md font-medium',
+        'transition-[color,background-color,border-color,opacity,box-shadow] duration-150',
+        'disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none',
         VARIANTS[variant],
         SIZES[size],
         className,

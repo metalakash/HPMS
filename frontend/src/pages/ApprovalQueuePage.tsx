@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { AlertTriangle } from 'lucide-react';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
@@ -53,6 +53,8 @@ function profileLabelling(fields: Map<string, FieldDefinition>): Labelling {
       if (field) return displayLabel(field, 'en');
       if (key === 'as_of_ad') return 'True as of';
       if (key === 'override') return 'Core-banking override';
+      if (key === 'external_id') return 'Record';
+      if (key === 'snapshot_id') return 'Snapshot';
       return fieldLabel(key);
     },
     show: (key, value) => {
@@ -92,18 +94,23 @@ function Value({ value, labelling = GENERIC, field }: { value: unknown; labellin
   );
 }
 
+/** Requests that set profile fields: by hand, or official values taken from a government source. */
+const PROFILE_KINDS = ['PROFILE', 'OFFICIAL_VALUES'];
+/** Where a request's values come from, rather than values it changes. */
+const ABOUT = ['source_reference', 'as_of_ad', 'source', 'snapshot_id', 'external_id'];
+
 /** Profile requests are named and shown by the field registry, loaded only when the queue holds one. */
 function useLabelling(items: ApprovalItem[]): (item: ApprovalItem) => Labelling {
-  const schema = useFieldSchema('profile', items.some((a) => a.entity_type === 'PROFILE'));
+  const schema = useFieldSchema('profile', items.some((a) => PROFILE_KINDS.includes(a.entity_type)));
   const profile = useMemo(() => {
     const fields = new Map((schema.data ?? []).flatMap((s) => s.fields.map((f) => [f.field_key, f] as const)));
     return profileLabelling(fields);
   }, [schema.data]);
-  return (item) => (item.entity_type === 'PROFILE' ? profile : GENERIC);
+  return (item) => (PROFILE_KINDS.includes(item.entity_type) ? profile : GENERIC);
 }
 
 function summary(item: ApprovalItem, labelling: Labelling): string {
-  const fields = Object.keys(item.changes ?? {}).filter((k) => k !== 'source_reference' && k !== 'as_of_ad');
+  const fields = Object.keys(item.changes ?? {}).filter((k) => !ABOUT.includes(k));
   return fields.length ? fields.map(labelling.label).join(', ') : '—';
 }
 
@@ -125,13 +132,18 @@ export default function ApprovalQueuePage() {
       key: 'request',
       header: 'Request',
       render: (a) => (
-        <div>
+        <div className="min-w-0">
           <p className="font-medium">{a.entity_label ?? a.entity_id}</p>
           <p className="text-xs text-muted">{humanize(a.entity_type)}</p>
         </div>
       ),
     },
-    { key: 'changes', header: 'Fields changed', hideOnMobile: true, render: (a) => summary(a, labellingFor(a)) },
+    {
+      key: 'changes',
+      header: 'Fields changed',
+      hideOnMobile: true,
+      render: (a) => <span className="line-clamp-2 max-w-xs text-muted">{summary(a, labellingFor(a))}</span>,
+    },
     {
       key: 'maker',
       header: 'Submitted by',
@@ -142,12 +154,13 @@ export default function ApprovalQueuePage() {
       key: 'submitted',
       header: 'Submitted',
       hideOnMobile: true,
-      render: (a) => formatDate(a.submitted_at),
+      render: (a) => <span className="whitespace-nowrap">{formatDate(a.submitted_at)}</span>,
     },
     { key: 'state', header: 'Status', render: (a) => <StateBadge state={a.current_state} /> },
     {
       key: 'action',
       header: 'Action',
+      align: 'right',
       render: (a) => (
         <Button variant="secondary" size="sm" onClick={() => setSelectedId(a.id)}>
           {a.can_decide ? 'Review' : 'View'}
@@ -163,9 +176,10 @@ export default function ApprovalQueuePage() {
         description="Change requests under maker-checker control. A change takes effect after two different checkers approve it."
       />
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mb-4 flex flex-wrap items-end gap-3">
         <Select
           label="Status"
+          className="w-full sm:w-64"
           value={status}
           onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
           placeholder="All requests"
@@ -216,6 +230,12 @@ function ReviewModal({ item, labelling, onClose }: { item: ApprovalItem; labelli
   const decide = useDecideApproval();
   const [remarks, setRemarks] = useState('');
   const [rejecting, setRejecting] = useState(false);
+  const remarksRef = useRef<HTMLTextAreaElement>(null);
+
+  // Rejecting needs a reason, so the cursor goes straight to where it is written
+  useEffect(() => {
+    if (rejecting) remarksRef.current?.focus();
+  }, [rejecting]);
 
   // The backend says whether the next approval applies the change (a one-check rule has no recommendation)
   const finalStep = (item as ApprovalItem & { final_step?: boolean }).final_step ?? item.current_state === 'recommended';
@@ -270,7 +290,7 @@ function ReviewModal({ item, labelling, onClose }: { item: ApprovalItem; labelli
       footer={footer}
     >
       <div className="flex flex-col gap-4 text-sm">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-md bg-surface-2 p-3 sm:grid-cols-2">
           <div>
             <dt className="text-muted">Status</dt>
             <dd className="mt-1">
@@ -281,50 +301,52 @@ function ReviewModal({ item, labelling, onClose }: { item: ApprovalItem; labelli
             <dt className="text-muted">Submitted by</dt>
             <dd className="mt-1 font-medium">{item.maker_name ?? item.maker_id}</dd>
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <dt className="text-muted">Justification</dt>
             <dd className="mt-1">{item.justification ?? '—'}</dd>
           </div>
         </dl>
 
-        <table className="w-full border-collapse">
-          <caption className="sr-only">Proposed changes</caption>
-          <thead>
-            <tr className="border-b border-line text-left text-muted">
-              <th scope="col" className="py-2 pr-3 font-medium">
-                Field
-              </th>
-              <th scope="col" className="py-2 pr-3 font-medium">
-                Value when submitted
-              </th>
-              <th scope="col" className="py-2 font-medium">
-                Proposed
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {fields.map((field) => (
-              <tr key={field} className="border-b border-line last:border-0">
-                <th scope="row" className="py-2 pr-3 text-left font-medium">
-                  {labelling.label(field)}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <caption className="sr-only">Proposed changes</caption>
+            <thead>
+              <tr className="border-b border-line text-left text-muted">
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Field
                 </th>
-                <td className="py-2 pr-3 align-top text-muted">
-                  <Value value={item.previous_values?.[field]} labelling={labelling} field={field} />
-                </td>
-                <td className="py-2 align-top font-medium">
-                  <Value value={item.changes?.[field]} labelling={labelling} field={field} />
-                </td>
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Value when submitted
+                </th>
+                <th scope="col" className="py-2 font-medium">
+                  Proposed
+                </th>
               </tr>
-            ))}
-            {fields.length === 0 && (
-              <tr>
-                <td colSpan={3} className="py-2 text-muted">
-                  The details of this request are not available.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {fields.map((field) => (
+                <tr key={field} className="border-b border-line last:border-0">
+                  <th scope="row" className="py-2 pr-3 text-left align-top font-medium">
+                    {labelling.label(field)}
+                  </th>
+                  <td className="py-2 pr-3 align-top text-muted">
+                    <Value value={item.previous_values?.[field]} labelling={labelling} field={field} />
+                  </td>
+                  <td className="py-2 align-top font-medium">
+                    <Value value={item.changes?.[field]} labelling={labelling} field={field} />
+                  </td>
+                </tr>
+              ))}
+              {fields.length === 0 && (
+                <tr>
+                  <td colSpan={3} className="py-2 text-muted">
+                    The details of this request are not available.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
         {item.can_decide && (
           <div className="flex flex-col gap-1.5">
@@ -332,15 +354,17 @@ function ReviewModal({ item, labelling, onClose }: { item: ApprovalItem; labelli
               Remarks{rejecting ? ' (required to reject)' : ' (optional)'}
             </label>
             <textarea
+              ref={remarksRef}
               id="decision-remarks"
               rows={3}
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg"
+              className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-muted"
               aria-invalid={rejecting && !remarksOk ? true : undefined}
+              aria-describedby={rejecting && !remarksOk ? 'decision-remarks-hint' : undefined}
             />
             {rejecting && !remarksOk && (
-              <p className="text-muted">
+              <p id="decision-remarks-hint" className="text-muted">
                 Give a reason of at least {MIN_REJECTION_REMARKS} characters.
               </p>
             )}

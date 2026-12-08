@@ -87,7 +87,7 @@ export function BulkImportModal({ isOpen, onClose }: BulkImportModalProps) {
               type="file"
               id="exposure-file"
               accept=".csv"
-              className="sr-only"
+              className="peer sr-only"
               onChange={(e) => {
                 void onFile(e.target.files?.[0]);
                 e.target.value = '';
@@ -95,12 +95,12 @@ export function BulkImportModal({ isOpen, onClose }: BulkImportModalProps) {
             />
             <label
               htmlFor="exposure-file"
-              className="flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-line px-4 py-6 hover:bg-surface-2"
+              className="flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-line px-4 py-6 font-medium transition-colors hover:border-primary hover:bg-surface-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
             >
               <Upload className="size-4 text-muted" aria-hidden="true" />
               {fileName || 'Choose a CSV file'}
             </label>
-            <p className="mt-2 text-muted">
+            <p className="mt-2 text-xs leading-relaxed text-muted">
               Columns as in <code>loan_exposure_import_template.csv</code>: project_id, facility_type,
               sanctioned_amount, outstanding_principal, interest_rate_pct, tenor_years, grace_years,
               sanction_date, disbursement_date, maturity_date (dates as YYYY-MM-DD).
@@ -109,9 +109,10 @@ export function BulkImportModal({ isOpen, onClose }: BulkImportModalProps) {
         )}
 
         {fileError && (
-          <p role="alert" className="text-danger">
+          <div role="alert" className="flex items-start gap-2 rounded-md bg-danger-soft p-3 text-danger">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {fileError}
-          </p>
+          </div>
         )}
 
         {parsed && !result && (
@@ -121,7 +122,7 @@ export function BulkImportModal({ isOpen, onClose }: BulkImportModalProps) {
               {invalid > 0 && parsed.totalRows > 0 && `; ${invalid} will be left out`}
             </p>
             {invalid > 0 && (
-              <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto text-danger">
+              <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto rounded-md border border-line bg-surface-2 p-3 text-danger">
                 {parsed.errors.slice(0, SHOWN_ERRORS).map((error) => (
                   <li key={`${error.line}-${error.message}`}>
                     Line {error.line}: {error.message}
@@ -147,7 +148,7 @@ export function BulkImportModal({ isOpen, onClose }: BulkImportModalProps) {
               {result.skipped_count} skipped
             </p>
             {result.errors.length > 0 && (
-              <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto text-danger">
+              <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto rounded-md border border-line bg-surface-2 p-3 text-danger">
                 {result.errors.map((error) => (
                   <li key={error}>{error}</li>
                 ))}

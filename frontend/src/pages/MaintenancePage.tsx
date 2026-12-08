@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle, Clock } from 'lucide-react';
+import { Banknote, CheckCircle, Clock } from 'lucide-react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/common/Badge';
 import { Card, CardHeader } from '@/components/common/Card';
@@ -13,7 +13,7 @@ import { formatDate, formatNPR, formatNumber, humanize, toNumber } from '@/utils
 
 function ProjectLink({ row }: { row: { project_id: string; project_name: string; project_code: string } }) {
   return (
-    <Link to={`/projects/${row.project_id}`} className="font-medium text-primary hover:underline">
+    <Link to={`/projects/${row.project_id}`} className="rounded-sm font-medium text-primary hover:underline">
       {row.project_name}
       <span className="block text-xs font-normal text-muted">{row.project_code}</span>
     </Link>
@@ -70,12 +70,15 @@ export default function MaintenancePage() {
   const completed = maintenance.data?.completed ?? [];
   const cost = completed.reduce((total, row) => total + (toNumber(row.cost_npr) ?? 0), 0);
   const corrective = completed.filter((row) => row.maintenance_type === 'corrective').length;
+  const overdue = upcoming.filter((row) => row.overdue).length;
 
   const body = (table: React.ReactNode) =>
     maintenance.isError ? (
       <ErrorState error={maintenance.error} onRetry={() => void maintenance.refetch()} />
     ) : maintenance.isLoading ? (
-      <Skeleton className="h-40 w-full" />
+      <div className="p-4">
+        <Skeleton className="h-40 w-full" />
+      </div>
     ) : (
       table
     );
@@ -92,7 +95,7 @@ export default function MaintenancePage() {
           label="Scheduled"
           icon={<Clock className="size-4" />}
           value={upcoming.length}
-          hint={`${upcoming.filter((row) => row.overdue).length} overdue`}
+          hint={<span className={overdue > 0 ? 'font-medium text-danger' : undefined}>{`${overdue} overdue`}</span>}
           loading={maintenance.isLoading}
         />
         <StatCard
@@ -104,7 +107,7 @@ export default function MaintenancePage() {
         />
         <StatCard
           label="Maintenance cost, last year"
-          icon={<AlertCircle className="size-4" />}
+          icon={<Banknote className="size-4" />}
           value={formatNPR(cost)}
           loading={maintenance.isLoading}
         />

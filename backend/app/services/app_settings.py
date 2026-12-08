@@ -44,9 +44,39 @@ SETTINGS: Dict[str, Setting] = {s.name: s for s in (
     Setting("default_warning_margin_pct", "Covenant defaults", "Warning margin",
             "A ratio within this share of its threshold is reported as a warning rather than compliant.",
             Decimal("8"), Decimal("0"), Decimal("50"), "%"),
+    # The dashboard's headline figures turn amber at the first threshold and red at the second
+    Setting("position_delay_months", "Portfolio position", "Delay that counts",
+            "A project under construction counts as delayed once its expected COD is this many months past the "
+            "original COD.", Decimal("3"), Decimal("0"), Decimal("36"), "months", integer=True),
+    Setting("position_npl_amber_pct", "Portfolio position", "NPL ratio: amber from",
+            "Share of classified outstanding that is substandard, doubtful or loss.",
+            Decimal("3"), Decimal("0"), Decimal("100"), "%"),
+    Setting("position_npl_red_pct", "Portfolio position", "NPL ratio: red from",
+            "Share of classified outstanding that is substandard, doubtful or loss.",
+            Decimal("5"), Decimal("0"), Decimal("100"), "%"),
+    Setting("position_breach_amber_pct", "Portfolio position", "Covenant breach: amber from",
+            "Share of outstanding exposure in projects whose latest covenant test was breached.",
+            Decimal("5"), Decimal("0"), Decimal("100"), "%"),
+    Setting("position_breach_red_pct", "Portfolio position", "Covenant breach: red from",
+            "Share of outstanding exposure in projects whose latest covenant test was breached.",
+            Decimal("10"), Decimal("0"), Decimal("100"), "%"),
+    Setting("position_delay_amber_pct", "Portfolio position", "Delayed projects: amber from",
+            "Share of the exposure in projects under construction that sits in delayed projects.",
+            Decimal("20"), Decimal("0"), Decimal("100"), "%"),
+    Setting("position_delay_red_pct", "Portfolio position", "Delayed projects: red from",
+            "Share of the exposure in projects under construction that sits in delayed projects.",
+            Decimal("40"), Decimal("0"), Decimal("100"), "%"),
+    Setting("position_borrower_amber_pct", "Portfolio position", "Largest borrower: amber from",
+            "Share of outstanding exposure owed by the largest single borrower.",
+            Decimal("10"), Decimal("0"), Decimal("100"), "%"),
+    Setting("position_borrower_red_pct", "Portfolio position", "Largest borrower: red from",
+            "Share of outstanding exposure owed by the largest single borrower.",
+            Decimal("15"), Decimal("0"), Decimal("100"), "%"),
 )}
 
 COVENANT_DEFAULTS = ("default_dscr_min", "default_icr_min", "default_ltv_max", "default_warning_margin_pct")
+# Each headline figure's amber and red thresholds
+POSITION_BANDS = ("npl", "breach", "delay", "borrower")
 
 
 def parse(name: str, value: Any) -> Decimal:
@@ -87,6 +117,10 @@ def check_consistent(current: Dict[str, Decimal]) -> None:
     """Rules across settings, checked against the values they would have after a change."""
     if current["alert_critical_days"] >= current["alert_warning_days"]:
         raise ValueError("The critical lead time must be shorter than the warning lead time")
+    for band in POSITION_BANDS:
+        if current[f"position_{band}_amber_pct"] >= current[f"position_{band}_red_pct"]:
+            figure = SETTINGS[f"position_{band}_amber_pct"].label.split(":")[0]
+            raise ValueError(f"{figure}: the amber threshold must be below the red one")
 
 
 async def listing(db: AsyncSession) -> List[Dict[str, Any]]:

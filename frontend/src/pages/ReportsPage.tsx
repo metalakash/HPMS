@@ -160,6 +160,7 @@ export default function ReportsPage() {
               <>
                 <Select
                   label="Report on"
+                  className="sm:max-w-sm"
                   value={source.key}
                   onChange={(event) => load({ source: event.target.value, columns: null, filters: null })}
                   options={(sources.data ?? []).map((s) => ({ value: s.key, label: s.label }))}
@@ -170,8 +171,8 @@ export default function ReportsPage() {
                   <p className="text-xs text-muted">Leave all unticked to include every column.</p>
                   <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
                     {source.columns.map((column) => (
-                      <label key={column} className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={columns.includes(column)} onChange={() => toggle(column)} />
+                      <label key={column} className="flex min-h-8 items-center gap-2 text-sm">
+                        <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={columns.includes(column)} onChange={() => toggle(column)} />
                         {humanize(column)}
                       </label>
                     ))}
@@ -199,7 +200,7 @@ export default function ReportsPage() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-end gap-3">
+                <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
                   <Button onClick={() => void run('preview')} loading={busy === 'preview'}>
                     <Play className="size-4" aria-hidden="true" /> Preview
                   </Button>
@@ -218,7 +219,7 @@ export default function ReportsPage() {
                 <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
                   <Input label="Save as" placeholder="Report name" value={name} onChange={(event) => setName(event.target.value)} className="min-w-56 flex-1" />
                   <label className="flex h-10 items-center gap-2 text-sm">
-                    <input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} />
+                    <input type="checkbox" className="size-4 accent-primary" checked={shared} onChange={(event) => setShared(event.target.checked)} />
                     Share with other users
                   </label>
                   <Button variant="secondary" onClick={() => void save()} disabled={!name.trim()} loading={saveReport.isPending}>
@@ -227,7 +228,10 @@ export default function ReportsPage() {
                 </div>
 
                 {message && (
-                  <p role={message.tone === 'error' ? 'alert' : 'status'} className={`text-sm ${message.tone === 'error' ? 'text-danger' : 'text-success'}`}>
+                  <p
+                    role={message.tone === 'error' ? 'alert' : 'status'}
+                    className={`rounded-md p-3 text-sm ${message.tone === 'error' ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success'}`}
+                  >
                     {message.text}
                   </p>
                 )}
@@ -241,7 +245,9 @@ export default function ReportsPage() {
           {definitions.isError ? (
             <ErrorState error={definitions.error} onRetry={() => void definitions.refetch()} />
           ) : !definitions.data ? (
-            <Skeleton className="h-32 w-full" />
+            <div className="p-4">
+              <Skeleton className="h-32 w-full" />
+            </div>
           ) : definitions.data.length === 0 ? (
             <EmptyState title="No saved reports" description="Build one and save it to find it here." />
           ) : (
@@ -249,20 +255,24 @@ export default function ReportsPage() {
               {definitions.data.map((definition) => (
                 <li key={definition.id} className="flex items-start justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <button type="button" onClick={() => open(definition)} className="text-left font-medium text-primary hover:underline">
+                    <button type="button" onClick={() => open(definition)} className="rounded-sm text-left font-medium text-primary hover:underline">
                       {definition.name}
                     </button>
-                    <p className="text-xs text-muted">
+                    <p className="mt-0.5 text-xs text-muted">
                       {sources.data?.find((s) => s.key === definition.source)?.label ?? definition.source} · by {definition.owner}
                     </p>
-                    {definition.is_shared && <Badge tone="info">Shared</Badge>}
+                    {definition.is_shared && (
+                      <div className="mt-1.5">
+                        <Badge tone="info">Shared</Badge>
+                      </div>
+                    )}
                   </div>
                   {(definition.owner === username || isAdmin) && (
                     <button
                       type="button"
                       aria-label={`Delete ${definition.name}`}
                       onClick={() => deleteReport.mutate(definition.id)}
-                      className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-danger"
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-danger"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
                     </button>
@@ -274,14 +284,14 @@ export default function ReportsPage() {
         </Card>
       </div>
 
-      <ScheduledDelivery />
-
       {preview && (
         <Card className="mt-6">
           <CardHeader title="Preview" description={sources.data?.find((s) => s.key === preview.source)?.label} />
           <PreviewTable preview={preview} columns={columns} />
         </Card>
       )}
+
+      <ScheduledDelivery />
     </>
   );
 }

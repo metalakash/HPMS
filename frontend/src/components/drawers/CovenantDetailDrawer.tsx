@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/common/Skeleton';
 import { ErrorState } from '@/components/common/States';
 import { useCovenantCalculation, useCovenantHistory } from '@/hooks/queries';
 import type { CovenantCalculation, CovenantMetric, CovenantStatus } from '@/types/api';
+import { cn } from '@/utils/cn';
 import { formatDate, formatFiscalQuarter, formatNPR, toNumber } from '@/utils/format';
 import { DetailDrawer } from './DetailDrawer';
 
@@ -18,6 +19,11 @@ const STATUS_TONE: Record<CovenantStatus, BadgeTone> = {
   warning: 'warning',
   breached: 'danger',
   not_tested: 'neutral',
+};
+/** Breaches and near-limits carry an accent edge and coloured figure; the badge still names the status. */
+const STATUS_ACCENT: Partial<Record<CovenantStatus, { edge: string; text: string }>> = {
+  breached: { edge: 'border-danger', text: 'text-danger' },
+  warning: { edge: 'border-warning', text: 'text-warning' },
 };
 
 export function CovenantStatusBadge({ status }: { status: CovenantStatus | null | undefined }) {
@@ -112,18 +118,26 @@ export function CovenantDetailDrawer({
       ) : !history.data ? (
         <Skeleton className="h-64 w-full" />
       ) : !latest ? (
-        <p className="text-sm text-muted">No covenant tests have been run for this project.</p>
+        <p className="rounded-md border border-dashed border-line p-4 text-center text-sm text-muted">
+          No covenant tests have been run for this project.
+        </p>
       ) : (
         <div className="space-y-6">
           <section aria-label={`Latest test, ${formatFiscalQuarter(latest.quarter)}`} className="space-y-3">
             {RATIOS.map((ratio) => {
               const metric = calculation.data?.[ratio.key] ?? latest[ratio.key];
+              const accent = metric.status ? STATUS_ACCENT[metric.status] : undefined;
               return (
-                <div key={ratio.key} className="rounded-lg bg-surface-2 p-4">
+                <div
+                  key={ratio.key}
+                  className={cn('rounded-lg border-l-4 bg-surface-2 p-4', accent?.edge ?? 'border-transparent')}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs uppercase tracking-wide text-muted">{ratio.name}</p>
-                      <p className="mt-1 text-2xl font-bold">{formatRatio(metric, ratio.unit)}</p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted">{ratio.name}</p>
+                      <p className={cn('mt-1 text-h2 font-semibold tabular-nums', accent?.text)}>
+                        {formatRatio(metric, ratio.unit)}
+                      </p>
                     </div>
                     <CovenantStatusBadge status={metric.status} />
                   </div>
@@ -143,7 +157,7 @@ export function CovenantDetailDrawer({
             <h3 id="covenant-history" className="text-sm font-semibold">
               Last {history.data.trends.length} quarters
             </h3>
-            <table className="mt-3 w-full text-sm">
+            <table className="mt-3 w-full text-sm" aria-labelledby="covenant-history">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-muted">
                   <th scope="col" className="py-2 font-medium">Quarter</th>
@@ -164,14 +178,7 @@ export function CovenantDetailDrawer({
                       return (
                         <td
                           key={ratio.key}
-                          className={
-                            'py-2 text-right tabular-nums ' +
-                            (metric.status === 'breached'
-                              ? 'font-semibold text-danger'
-                              : metric.status === 'warning'
-                                ? 'font-semibold text-warning'
-                                : '')
-                          }
+                          className={cn('py-2 text-right tabular-nums', flagged && 'font-semibold', metric.status && STATUS_ACCENT[metric.status]?.text)}
                         >
                           {formatRatio(metric, ratio.unit)}
                           {flagged && <span className="sr-only"> ({STATUS_LABEL[metric.status!]})</span>}

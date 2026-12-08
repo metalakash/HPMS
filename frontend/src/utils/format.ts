@@ -44,6 +44,33 @@ export function formatNPR(value: string | number | null | undefined, language: L
   }).format(n);
 }
 
+const CRORE = 10_000_000;
+const LAKH = 100_000;
+
+/**
+ * Rupees in crore (or lakh, below a crore), the unit Nepali credit teams read: "NPR 1,835 Cr".
+ * One decimal under 100 crore, none above; `bare` drops the currency for axis ticks.
+ */
+export function formatCrore(
+  value: string | number | null | undefined,
+  language: Language = 'en',
+  { bare = false }: { bare?: boolean } = {},
+): string {
+  const n = toNumber(value);
+  if (n === null) return '—';
+  const [unit, size] =
+    Math.abs(n) >= CRORE || n === 0
+      ? [language === 'ne' ? 'करोड' : 'Cr', CRORE]
+      : [language === 'ne' ? 'लाख' : 'L', LAKH];
+  const scaled = n / size;
+  const digits = Math.abs(scaled) >= 100 || n === 0 ? 0 : 1;
+  const figure = new Intl.NumberFormat(locale(language), {
+    maximumFractionDigits: digits,
+    minimumFractionDigits: 0,
+  }).format(scaled);
+  return bare ? `${figure} ${unit}` : `NPR ${figure} ${unit}`;
+}
+
 export function formatPercent(
   value: string | number | null | undefined,
   language: Language = 'en',

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
-import { Card, CardBody, CardHeader } from '@/components/common/Card';
+import { Card, CardHeader } from '@/components/common/Card';
 import { DataTable, type Column } from '@/components/common/DataTable';
 import { Input, Select } from '@/components/common/Field';
 import { EmptyState, ErrorState } from '@/components/common/States';
@@ -100,21 +100,21 @@ function ContactModal({ contact, onClose }: { contact?: StakeholderContact; onCl
           <legend className="text-sm font-medium">Alert types</legend>
           <div className="mt-2 flex flex-wrap gap-3">
             {ALERT_TYPES.map((type) => (
-              <label key={type} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={(form.alert_types ?? []).includes(type)} onChange={() => toggleType(type)} />
+              <label key={type} className="flex min-h-8 items-center gap-2 text-sm">
+                <input type="checkbox" className="size-4 accent-primary" checked={(form.alert_types ?? []).includes(type)} onChange={() => toggleType(type)} />
                 {humanize(type)}
               </label>
             ))}
           </div>
         </fieldset>
         {contact && (
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <input type="checkbox" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
+          <label className="flex min-h-8 items-center gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" className="size-4 accent-primary" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
             Active (receives alerts)
           </label>
         )}
       </div>
-      {save.isError && <p className="mt-3 text-sm text-danger">{getErrorMessage(save.error)}</p>}
+      {save.isError && <p role="alert" className="mt-3 rounded-md bg-danger-soft p-3 text-sm text-danger">{getErrorMessage(save.error)}</p>}
     </BaseModal>
   );
 }
@@ -144,13 +144,13 @@ function HistoryModal({ contact, canRecord, onClose }: { contact: StakeholderCon
               {formatDate(i.interaction_date_ad)}
               {i.interaction_date_bs && <span className="text-xs font-normal text-muted">{i.interaction_date_bs} BS</span>}
               <Badge tone="neutral">{humanize(i.kind)}</Badge>
-              {i.rating !== null && <span aria-label={`Rated ${i.rating} of 5`}>{'★'.repeat(i.rating)}{'☆'.repeat(5 - i.rating)}</span>}
+              {i.rating !== null && <span role="img" className="text-warning" aria-label={`Rated ${i.rating} of 5`}>{'★'.repeat(i.rating)}{'☆'.repeat(5 - i.rating)}</span>}
             </p>
             <p className="text-sm">{i.summary}</p>
             <p className="text-xs text-muted">Recorded by {i.recorded_by ?? 'unknown'}</p>
           </li>
         ))}
-        {history.data?.length === 0 && <li className="py-3 text-sm text-muted">Nothing recorded yet.</li>}
+        {history.data?.length === 0 && <li className="py-6 text-center text-sm text-muted">Nothing recorded yet.</li>}
       </ol>
       {canRecord && (
         <div className="mt-4 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">
@@ -173,7 +173,7 @@ function HistoryModal({ contact, canRecord, onClose }: { contact: StakeholderCon
               Record interaction
             </Button>
           </div>
-          {record.isError && <p className="text-sm text-danger sm:col-span-3">{getErrorMessage(record.error)}</p>}
+          {record.isError && <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger sm:col-span-3">{getErrorMessage(record.error)}</p>}
         </div>
       )}
     </BaseModal>
@@ -192,7 +192,7 @@ export function StakeholderContacts() {
   const remove = useRegulatoryMutation((id: string) => stakeholdersApi.remove(id));
 
   const columns: Column<StakeholderContact>[] = [
-    { key: 'name', header: 'Contact', render: (c) => <span>{c.name}<span className="block text-xs text-muted">{c.organization ?? '—'}</span></span> },
+    { key: 'name', header: 'Contact', render: (c) => <span className="font-medium">{c.name}<span className="block text-xs font-normal text-muted">{c.organization ?? '—'}</span></span> },
     { key: 'email', header: 'Email', hideOnMobile: true, render: (c) => c.email },
     { key: 'types', header: 'Alerts', render: (c) => (c.alert_types ?? []).map(humanize).join(', ') || 'None' },
     { key: 'urgency', header: 'From', hideOnMobile: true, render: (c) => (c.min_urgency === 'critical' ? 'Critical' : 'Warning') },
@@ -212,7 +212,7 @@ export function StakeholderContacts() {
           header: '',
           align: 'right' as const,
           render: (c: StakeholderContact) => (
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-1">
               <Button variant="ghost" size="sm" onClick={() => setEditing(c)}>Edit</Button>
               <Button variant="ghost" size="sm" onClick={() => setDeleting(c)}>Remove</Button>
             </div>
@@ -229,19 +229,17 @@ export function StakeholderContacts() {
           description="Who is alerted, and about what"
           actions={isAdmin ? <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>Add contact</Button> : undefined}
         />
-        <CardBody>
-          {contacts.isError ? (
-            <ErrorState error={contacts.error} onRetry={() => contacts.refetch()} />
-          ) : (
-            <DataTable
-              caption="Stakeholder contacts"
-              columns={columns}
-              rows={contacts.data ?? []}
-              rowKey={(c) => c.id}
-              empty={<EmptyState title="No stakeholder contacts" description={isAdmin ? 'Add the people who should receive alerts.' : undefined} />}
-            />
-          )}
-        </CardBody>
+        {contacts.isError ? (
+          <ErrorState error={contacts.error} onRetry={() => contacts.refetch()} />
+        ) : (
+          <DataTable
+            caption="Stakeholder contacts"
+            columns={columns}
+            rows={contacts.data ?? []}
+            rowKey={(c) => c.id}
+            empty={<EmptyState title="No stakeholder contacts" description={isAdmin ? 'Add the people who should receive alerts.' : undefined} />}
+          />
+        )}
       </Card>
       {editing && <ContactModal contact={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
       {viewing && <HistoryModal contact={viewing} canRecord={canRecord} onClose={() => setViewing(null)} />}
