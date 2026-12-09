@@ -12,7 +12,7 @@ The loop (docs/GOVERNMENT-DATA-ECOSYSTEM.md):
    beside the official ones, and the OFFICIAL_VALUES change kind (services/official_values.py) carries the
    chosen official values through maker-checker into the profile, stamped with the source as provider.
 
-The first source is DoED's construction-licence table for hydro above 1 MW. More sources register in
+The sources are DoED's hydro tables above 1 MW (generation licences; power plants in operation). More register in
 ``SOURCES`` with their own parser.
 """
 
@@ -20,6 +20,7 @@ import hashlib
 import json
 import math
 import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
@@ -64,6 +65,7 @@ class Source:
     provider: str  # recorded as the provider of values taken from it (field_provenance.provider)
     url: str
     parse: Callable[[str], Parsed]
+    fields: Tuple[str, ...] = ()  # profile fields its records can supply, in the order the comparison shows them
 
 
 # ---------------------------------------------------------------- reading an HTML table
@@ -116,7 +118,7 @@ class _Tables(HTMLParser):
 
 # Header text (lower case, letters only) -> field; the page's own spellings ("Isuue", "Latitiude") included
 DOED_HEADERS = [
-    ("sno", "sn"), ("project", "name"), ("capacity", "capacity_mw"), ("river", "river"), ("licno", "licence_no"),
+    ("cod", "cod_bs"), ("sno", "sn"), ("project", "name"), ("capacity", "capacity_mw"), ("river", "river"), ("licno", "licence_no"),
     ("isuuedate", "issue_bs"), ("issuedate", "issue_bs"), ("validity", "validity_bs"), ("promoter", "promoter"),
     ("address", "address"), ("lat", "lat"), ("long", "lon"), ("district", "vdc_district"),
 ]
@@ -190,6 +192,17 @@ def bs_to_ad(bs: Optional[str]) -> Optional[date]:
         return None
 
 
+def _published(text: Optional[str]) -> Optional[str]:
+    """The text as printed, or None for a blank or a placeholder such as 0000-00-00."""
+    text = (text or "").strip()
+    return text if re.search(r"[1-9]", text) else None
+
+
+def record_id(row: Dict[str, Any]) -> str:
+    """How a record is known across snapshots: its licence number, with the plant's name when the licence is shared."""
+    return row.get("record_id") or row["licence_no"]
+
+
 def _decimal(text: str) -> Optional[Decimal]:
     try:
         value = Decimal(text.replace(",", "").strip())
@@ -198,16 +211,24 @@ def _decimal(text: str) -> Optional[Decimal]:
     return value if value.is_finite() else None
 
 
-def _district(text: str) -> Tuple[Optional[str], str]:
-    """'Khare,Marbu (Dolakha)' -> ('Dolakha', 'Khare,Marbu'); the district is the last bracketed name."""
-    match = re.search(r"\(([^()]+)\)\s*$", text or "")
-    if not match:
-        return None, (text or "").strip()
-    return match.group(1).strip(), text[:match.start()].strip().rstrip(",")
+def _districts(text: str) -> Tuple[List[str], str]:
+    """'Sahure,Hawa (Dolakha) Betali (Ramechhap)' -> (['Dolakha', 'Ramechhap'], 'Sahure,Hawa Betali').
+
+    Each bracketed name is a district; a project may span several. The rest names the local areas."""
+    names: List[str] = []
+    for name in re.findall(r"\(([^()]+)\)", text or ""):
+        name = " ".join(name.split())
+        if name and name not in names:
+            names.append(name)
+    rest = " ".join(re.sub(r"\([^()]*\)", " ", text or "").split()).strip(" ,")
+    return names, rest
+
+
+ROW_FINGERPRINT = "_cells_sha256"
 
 
 def parse_doed_licence_table(page: str) -> Parsed:
-    """DoED's licence tables (construction licence, hydro): one row per licence, and the page's own totals."""
+    """DoED's hydro tables (generation licences, power plants): one row per licence, and the page's own totals."""
     reader = _Tables()
     reader.feed(page)
     table = next((t for t in reader.tables if t and any(_header_field(c[0]) == "licence_no" for c in t[0])), None)
@@ -231,11 +252,11 @@ def parse_doed_licence_table(page: str) -> Parsed:
         if capacity is None or not licence:
             raise ParseError(f"Row {number} ({raw.get('name') or 'no name'}) has no capacity or licence number")
         issue_bs, validity_bs = bs_text(raw.get("issue_bs", "")), bs_text(raw.get("validity_bs", ""))
-        district, vdc = _district(raw.get("vdc_district", ""))
+        districts, vdc = _districts(raw.get("vdc_district", ""))
         lat = _mid(dms_to_decimal(raw.get("lat_0", ""), exact=True), dms_to_decimal(raw.get("lat_1", ""), exact=True), 26, 31)
         lon = _mid(dms_to_decimal(raw.get("lon_0", ""), exact=True), dms_to_decimal(raw.get("lon_1", ""), exact=True), 80, 89)
         issue_ad, validity_ad = bs_to_ad(issue_bs), bs_to_ad(validity_bs)
-        rows.append({
+        row = {
             "name": raw.get("name", "").strip(),
             "capacity_mw": str(capacity),
             "river": (raw.get("river") or "").strip() or None,
@@ -248,9 +269,27 @@ def parse_doed_licence_table(page: str) -> Parsed:
             "address": (raw.get("address") or "").strip() or None,
             "latitude": str(lat) if lat is not None else None,
             "longitude": str(lon) if lon is not None else None,
-            "district": district,
+            "district": districts[0] if len(districts) == 1 else None,
+            "districts": districts,
             "local_area": vdc or None,
-        })
+        }
+        if "cod_bs" in columns:  # the power-plant lists: commercial operation date
+            cod_bs = bs_text(raw.get("cod_bs", ""))
+            cod_ad = bs_to_ad(cod_bs)
+            row["cod_bs"] = cod_bs or _published(raw.get("cod_bs"))
+            row["cod_ad"] = cod_ad.isoformat() if cod_ad else None
+        # Fingerprint of the cells as published, less the serial number (which shifts when a row is inserted above):
+        # a row counts as changed only when the source changed what it says about it
+        published = [t for t, column in zip(texts, columns) if column != "sn"]
+        row[ROW_FINGERPRINT] = hashlib.sha256(json.dumps(published).encode()).hexdigest()
+        rows.append(row)
+
+    # One licence can cover several plants (NEA's older plants share one): those are told apart by name
+    shared = {n for n, count in Counter(r["licence_no"] for r in rows).items() if count > 1}
+    for row in rows:
+        row["record_id"] = f"{row['licence_no']}/{row['name']}" if row["licence_no"] in shared else row["licence_no"]
+        if row["licence_no"] in shared:
+            row["shared_licence"] = True
 
     text = " ".join(" ".join(reader.text).split())
     total = re.search(r"Total capacity for (\d+) projects?\s*=\s*([\d,]+(?:\.\d+)?)\s*MW", text, re.I)
@@ -270,16 +309,22 @@ def parse_doed_licence_table(page: str) -> Parsed:
     )
 
 
+LICENCE_FIELDS = (
+    "generation_license_number", "generation_license_issue_date", "generation_license_expiry_date",
+    "issuing_authority", "province", "district", "latitude_n", "longitude_e", "river_water_source",
+)
+DOED = "Department of Electricity Development"
+
 SOURCES: Dict[str, Source] = {
     s.key: s for s in [
-        Source(
-            key="doed_hydro_licence",
-            label="DoED construction licences: hydro above 1 MW",
-            publisher="Department of Electricity Development",
-            provider="doed",
-            url="https://doed.gov.np/pages/clhydromorethan1/",
-            parse=parse_doed_licence_table,
-        ),
+        # DoED files this list under उत्पादन अनुमतिपत्र (generation licences); the URL keeps the older name
+        Source(key="doed_hydro_licence", label="DoED generation licences: hydro above 1 MW", publisher=DOED,
+               provider="doed", url="https://doed.gov.np/pages/clhydromorethan1/", parse=parse_doed_licence_table,
+               fields=LICENCE_FIELDS),
+        # पावर प्लान्टस: plants in operation, with their commercial operation date
+        Source(key="doed_hydro_plants", label="DoED power plants in operation: hydro above 1 MW", publisher=DOED,
+               provider="doed", url="https://doed.gov.np/pages/powerplantsmorethan1/", parse=parse_doed_licence_table,
+               fields=LICENCE_FIELDS + ("acod",)),
     ]
 }
 
@@ -312,14 +357,14 @@ def check_totals(parsed: Parsed) -> Decimal:
         raise ParseError(f"Rows add up to {capacity} MW; the page says {parsed.declared_capacity_mw} MW")
     seen: Dict[str, str] = {}
     for row in parsed.rows:
-        if row["licence_no"] in seen:
-            raise ParseError(f"Licence {row['licence_no']} appears twice ({seen[row['licence_no']]}, {row['name']})")
-        seen[row["licence_no"]] = row["name"]
+        if record_id(row) in seen:
+            raise ParseError(f"Licence {row['licence_no']} appears twice for {row['name']}")
+        seen[record_id(row)] = row["name"]
     return capacity
 
 
 def _row_hash(row: Dict[str, Any]) -> str:
-    return hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+    return row.get(ROW_FINGERPRINT) or hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
 
 
 async def latest_snapshot(db: AsyncSession, key: str, status: Optional[str] = "ok") -> Optional[SourceSnapshot]:
@@ -380,7 +425,12 @@ async def take_snapshot(db: AsyncSession, key: str, actor: str, content: Optiona
         return snapshot
 
     previous = await latest_snapshot(db, key)
-    if previous is not None and previous.content_sha256 == snapshot.content_sha256:
+    old = await records(db, previous.id) if previous is not None else {}
+    # Unchanged when the page is byte for byte the same, or when every row and the publication date are: the
+    # page around the table (menus, tokens) varies between fetches without the register changing
+    same_rows = {record_id(r): _row_hash(r) for r in parsed.rows} == {k: r.row_sha256 for k, r in old.items()}
+    if previous is not None and (previous.content_sha256 == snapshot.content_sha256 or (
+            same_rows and previous.source_updated_text == snapshot.source_updated_text)):
         snapshot.status, snapshot.raw_content = "unchanged", None
         snapshot.changes = {"same_as": str(previous.id)}
         await db.flush()
@@ -390,11 +440,10 @@ async def take_snapshot(db: AsyncSession, key: str, actor: str, content: Optiona
     await db.flush()
     new = {}
     for row in parsed.rows:
-        record = SourceRecord(snapshot_id=snapshot.id, source=key, external_id=row["licence_no"], data=row,
-                              row_sha256=_row_hash(row))
+        record = SourceRecord(snapshot_id=snapshot.id, source=key, external_id=record_id(row),
+                              data={k: v for k, v in row.items() if k != ROW_FINGERPRINT}, row_sha256=_row_hash(row))
         db.add(record)
         new[record.external_id] = record
-    old = await records(db, previous.id) if previous is not None else {}
     snapshot.changes = {"first_copy": True} if previous is None else {
         "added": sorted(set(new) - set(old)),
         "removed": sorted(set(old) - set(new)),
@@ -461,7 +510,7 @@ def score(project: ProjectFacts, row: Dict[str, Any]) -> Tuple[float, str, Dict[
         "capacity": {"hpms": str(project.capacity) if project.capacity is not None else None,
                      "source": row.get("capacity_mw"), "difference_pct": cap_gap},
     }
-    if row["licence_no"] in project.licences:
+    if row["licence_no"] in project.licences and not row.get("shared_licence"):
         reasons["licence_number"] = {"hpms": row["licence_no"], "source": row["licence_no"]}
         return 1.0, "licence_number", reasons
 
@@ -532,11 +581,11 @@ async def suggest_links(db: AsyncSession, key: str) -> int:
             continue
         candidates = []
         for row in rows:
-            if (project.id, row["licence_no"]) in decided:
+            if (project.id, record_id(row)) in decided:
                 continue
             value, method, reasons = score(project, row)
             if value >= SUGGEST_THRESHOLD:
-                candidates.append((value, method, reasons, row["licence_no"]))
+                candidates.append((value, method, reasons, record_id(row)))
         for value, method, reasons, external_id in sorted(candidates, key=lambda c: -c[0])[:SUGGESTIONS_PER_PROJECT]:
             db.add(ExternalIdentity(project_id=project.id, source=key, external_id=external_id, status="suggested",
                                     match_method=method, score=Decimal(str(value)), reasons=reasons))
@@ -566,13 +615,6 @@ async def decide_link(db: AsyncSession, identity: ExternalIdentity, confirm: boo
 
 # ---------------------------------------------------------------- official values
 
-# Profile fields a DoED licence record can supply, in the order the comparison shows them
-OFFICIAL_FIELDS = [
-    "generation_license_number", "generation_license_issue_date", "generation_license_expiry_date",
-    "issuing_authority", "province", "district", "latitude_n", "longitude_e", "river_water_source",
-]
-
-
 async def official_values(db: AsyncSession, row: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, str]]:
     """Profile values from a licence record: ({field_key: value}, {field_key: why it is not given})."""
     values: Dict[str, Any] = {
@@ -585,6 +627,7 @@ async def official_values(db: AsyncSession, row: Dict[str, Any]) -> Tuple[Dict[s
         "river_water_source": row.get("river"),
         "province": None,
         "district": None,
+        "acod": row.get("cod_ad"),
     }
     gaps: Dict[str, str] = {}
     if not row.get("issue_ad"):
@@ -599,14 +642,19 @@ async def official_values(db: AsyncSession, row: Dict[str, Any]) -> Tuple[Dict[s
     if match is not None:
         values["district"], values["province"] = match.code, match.parent_code
     else:
+        several = row.get("districts") or []
         gaps["district"] = gaps["province"] = (
             f"District '{row.get('district')}' is not one of the 77 districts" if row.get("district")
+            else f"Spans {' and '.join(several)}; choose the district by hand" if len(several) > 1
             else "No district on the licence")
     for field_key in ("latitude_n", "longitude_e"):
         if values[field_key] is None:
             gaps[field_key] = "No coordinates inside Nepal on the licence"
     if not values["river_water_source"]:
         gaps["river_water_source"] = "No river on the licence"
+    if not values["acod"]:
+        gaps["acod"] = (f"Operating since {row['cod_bs']} (BS), which could not be converted" if row.get("cod_bs")
+                        else "No commercial operation date listed")
     return {k: v for k, v in values.items() if v is not None}, gaps
 
 
@@ -631,13 +679,14 @@ async def compare(db: AsyncSession, identity: ExternalIdentity) -> Dict[str, Any
         raise LookupError("The record is not in the latest snapshot; it may have been removed from the source")
     official, gaps = await official_values(db, record.data)
     profile = await field_store.read_profile(db, identity.project_id)
+    wanted = source(identity.source).fields
     definitions = {f.field_key: f for f in await field_registry.definitions(db, "profile")}
-    lists = await field_registry.options(db, [definitions[k].option_list for k in OFFICIAL_FIELDS
+    lists = await field_registry.options(db, [definitions[k].option_list for k in wanted
                                               if k in definitions and definitions[k].option_list])
     labels = {key: {o.code: o.label_en for o in lists.get(definitions[key].option_list, [])}
-              for key in OFFICIAL_FIELDS if key in definitions and definitions[key].option_list}
+              for key in wanted if key in definitions and definitions[key].option_list}
     fields = []
-    for key in OFFICIAL_FIELDS:
+    for key in wanted:
         current = profile["values"].get(key)
         if key in official:
             state = "same" if _same(key, current, official[key]) else "missing" if current in (None, "") else "differs"

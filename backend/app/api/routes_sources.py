@@ -100,6 +100,7 @@ async def list_sources(db: AsyncSession = Depends(get_db), current_user=Depends(
     for src in gov_sources.SOURCES.values():
         out.append({
             "key": src.key, "label": src.label, "publisher": src.publisher, "url": src.url, "provider": src.provider,
+            "fields": list(src.fields),
             "last_fetch": _snapshot(await gov_sources.latest_snapshot(db, src.key, status=None)),
             "current": _snapshot(await gov_sources.latest_snapshot(db, src.key)),
             "links": {s: counts.get((src.key, s), 0) for s in ("suggested", "confirmed", "rejected")},

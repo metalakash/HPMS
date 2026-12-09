@@ -28,6 +28,8 @@ export interface DataSource {
   publisher: string;
   url: string;
   provider: string;
+  /** Profile fields its records can supply; `acod` marks a list of plants in operation. */
+  fields: string[];
   last_fetch: SourceSnapshot | null;
   current: SourceSnapshot | null;
   links: { suggested: number; confirmed: number; rejected: number };
@@ -47,9 +49,20 @@ export interface LicenceRecord {
   address: string | null;
   latitude: string | null;
   longitude: string | null;
+  /** The one district, when the record names exactly one. */
   district: string | null;
+  /** Every district named; a project can span several. Absent on copies kept before December 2026. */
+  districts?: string[];
   local_area: string | null;
+  /** How the record is known across copies: the licence number, with the plant name when a licence is shared. */
+  record_id?: string;
+  shared_licence?: boolean;
+  /** Power-plant lists only: the commercial operation date. */
+  cod_bs?: string | null;
+  cod_ad?: string | null;
 }
+
+export const recordId = (record: LicenceRecord) => record.record_id ?? record.licence_no;
 
 export interface MatchReasons {
   capacity?: { hpms: string | null; source: string | null; difference_pct: number | null };

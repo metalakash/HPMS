@@ -6,7 +6,7 @@ from decimal import Decimal as D
 import pytest
 
 from backend.app.services import gov_sources as g
-from tests.gov_source_pages import ROWS, page
+from tests.gov_source_pages import ROWS, page, plants_page
 
 
 def test_the_table_is_read_row_by_row_with_dates_places_and_totals():
@@ -21,7 +21,8 @@ def test_the_table_is_read_row_by_row_with_dates_places_and_totals():
     # BS 2106 is past the conversion tables: kept in BS, never guessed in AD
     assert first["validity_bs"] == "2106-03-14" and first["validity_ad"] is None
     assert second["validity_ad"] is not None
-    assert third["district"] == "Atlantis"
+    assert third["district"] == "Atlantis" and first["districts"] == ["Kaski"] and first["record_id"] == "AA-101"
+    assert "cod_bs" not in first  # only the power-plant lists have a COD column
     assert g.check_totals(parsed) == D("64.500")
 
 
@@ -93,3 +94,33 @@ def test_a_promoter_sharing_one_word_is_weak_evidence():
 
 def test_names_lose_their_common_words():
     assert g.name_tokens("Upper Khani Khola - II Hydropower Project (P.) Ltd.") == {"upper", "khani", "2"}
+
+
+def test_the_power_plant_list_reads_operation_dates_and_tells_shared_licences_apart_by_plant():
+    parsed = g.parse_doed_licence_table(plants_page())
+    assert g.check_totals(parsed) == D("44.500")
+    kalo, seto, ghatte = parsed.rows
+    assert (kalo["cod_bs"], kalo["cod_ad"]) == ("2057-03-27", "2000-07-11")
+    assert (seto["cod_bs"], seto["cod_ad"]) == (None, None)  # 0000-00-00 is no date
+    assert (kalo["record_id"], seto["record_id"], ghatte["record_id"]) == (
+        "1_gtd/Kalo Khola HEP", "1_gtd/Seto Khola HEP", "AA-101")
+    assert kalo["shared_licence"] and "shared_licence" not in ghatte
+    # A project across two districts has no one district
+    assert seto["districts"] == ["Dolakha", "Ramechhap"] and seto["district"] is None
+    assert seto["local_area"] == "Sahure,Hawa Betali"
+
+
+def test_a_shared_licence_number_is_not_a_certain_match():
+    kalo = g.parse_doed_licence_table(plants_page()).rows[0]
+    value, method, _ = g.score(facts(licences={"1_gtd"}), kalo)
+    assert method != "licence_number" and value < g.SUGGEST_THRESHOLD
+
+
+def test_rows_are_fingerprinted_by_their_cells_as_published():
+    before = g.parse_doed_licence_table(page()).rows[0]
+    renumbered = g.parse_doed_licence_table(page(rows=[ROWS[1], ROWS[0], ROWS[2]])).rows[1]
+    assert renumbered["name"] == before["name"]
+    # A row that only moved (a licence inserted above it renumbers it) is the same row
+    assert renumbered[g.ROW_FINGERPRINT] == before[g.ROW_FINGERPRINT]
+    edited = g.parse_doed_licence_table(page().replace("Ghatte Hydro Pvt. Ltd.", "Ghatte Hydro Ltd.")).rows[0]
+    assert edited[g.ROW_FINGERPRINT] != before[g.ROW_FINGERPRINT]

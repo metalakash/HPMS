@@ -14,14 +14,26 @@ const record: LicenceRecord = {
 };
 
 const source: DataSource = {
-  key: 'doed_hydro_licence', label: 'DoED construction licences: hydro above 1 MW',
+  key: 'doed_hydro_licence', label: 'DoED generation licences: hydro above 1 MW',
   publisher: 'Department of Electricity Development', url: 'https://doed.gov.np/pages/clhydromorethan1/', provider: 'doed',
+  fields: ['generation_license_number', 'district', 'province'],
   last_fetch: null, current: null, links: { suggested: 1, confirmed: 1, rejected: 0 },
 };
 source.current = source.last_fetch = {
   id: 'snap-1', fetched_at: '2026-12-08T09:00:00Z', fetched_by: 'admin', status: 'ok', http_status: 200,
   source_updated_text: 'October 15, 2026', source_as_of: '2026-10-15', row_count: 3, declared_count: 3,
   declared_capacity_mw: '64.500', parsed_capacity_mw: '64.500', changes: { added: [], removed: [], changed: ['AA-101'] }, error: null,
+};
+
+// A second source: plants in operation, with their commercial operation date
+const plants: DataSource = {
+  ...source, key: 'doed_hydro_plants', label: 'DoED power plants in operation: hydro above 1 MW',
+  url: 'https://doed.gov.np/pages/powerplantsmorethan1/', fields: [...source.fields, 'acod'],
+  links: { suggested: 0, confirmed: 0, rejected: 0 },
+};
+const plant: LicenceRecord = {
+  ...record, name: 'Rato Khola Plant', licence_no: '1_gtd', record_id: '1_gtd/Rato Khola Plant', shared_licence: true,
+  district: null, districts: ['Kaski', 'Syangja'], cod_bs: '2060-04-01', cod_ad: '2003-07-17',
 };
 
 const link = (over: Partial<SourceLink>): SourceLink => ({
@@ -51,8 +63,9 @@ const comparison: Comparison = {
 function serve() {
   const decided: unknown[] = [];
   const proposed: unknown[] = [];
+  const linked: unknown[] = [];
   server.use(
-    http.get('*/api/v1/sources', () => HttpResponse.json({ data: [source] })),
+    http.get('*/api/v1/sources', () => HttpResponse.json({ data: [source, plants] })),
     http.get('*/api/v1/sources/:key/links', ({ request }) => {
       const status = new URL(request.url).searchParams.get('status');
       return HttpResponse.json({
@@ -60,7 +73,12 @@ function serve() {
           : status === 'confirmed' ? [link({ id: 'l-2', status: 'confirmed', decided_by: 'maker', decided_at: '2026-12-08T10:00:00Z' })] : [],
       });
     }),
-    http.get('*/api/v1/sources/:key/records', () => HttpResponse.json({ data: [record], total: 1 })),
+    http.get('*/api/v1/sources/:key/records', ({ params }) =>
+      HttpResponse.json(params.key === 'doed_hydro_plants' ? { data: [plant], total: 1 } : { data: [record], total: 1 })),
+    http.post('*/api/v1/sources/:key/links', async ({ request, params }) => {
+      linked.push({ key: params.key, ...(await request.json() as object) });
+      return HttpResponse.json({ data: link({ status: 'confirmed', record: plant, external_id: plant.record_id! }) });
+    }),
     http.post('*/api/v1/sources/links/:id/decision', async ({ request, params }) => {
       decided.push({ id: params.id, ...(await request.json() as object) });
       return HttpResponse.json({ data: link({ status: 'confirmed' }) });
@@ -71,7 +89,7 @@ function serve() {
       return HttpResponse.json({ data: { approval_request_id: 'ar-1', current_state: 'submitted' } });
     }),
   );
-  return { decided, proposed };
+  return { decided, proposed, linked };
 }
 
 describe('Data sources', () => {
@@ -80,7 +98,7 @@ describe('Data sources', () => {
     const { decided } = serve();
     renderRoute('/data-sources');
 
-    expect(await screen.findByText('DoED construction licences: hydro above 1 MW')).toBeInTheDocument();
+    expect(await screen.findByText('DoED generation licences: hydro above 1 MW')).toBeInTheDocument();
     expect(screen.getByText('October 15, 2026')).toBeInTheDocument();
     expect(screen.getByText('64.5 MW')).toBeInTheDocument();
     expect(screen.getByText('Since the copy before: 0 added · 1 changed · 0 removed')).toBeInTheDocument();
@@ -121,9 +139,30 @@ describe('Data sources', () => {
       entity_type: 'OFFICIAL_VALUES', entity_id: 'p-1',
       changes: {
         source: 'doed_hydro_licence', snapshot_id: 'snap-1', external_id: 'AA-101', district: 'KASKI', province: 'Province 4',
-        source_reference: 'DoED construction licences: hydro above 1 MW, as published October 15, 2026',
+        source_reference: 'DoED generation licences: hydro above 1 MW, as published October 15, 2026',
       },
     });
     expect(await screen.findByRole('status')).toHaveTextContent('2 official values sent for approval');
+  });
+
+  it('switches to the power-plant list, which shows operation dates and links a shared licence by plant', async () => {
+    signIn({ roles: ['maker'] });
+    const { linked } = serve();
+    const { router } = renderRoute('/data-sources');
+
+    expect(await screen.findByRole('tab', { name: /generation licences/i, selected: true })).toHaveTextContent('1 to review');
+    fireEvent.click(screen.getByRole('tab', { name: 'Power plants in operation' }));
+    expect(router.state.location.search).toBe('?source=doed_hydro_plants');
+
+    const register = await screen.findByRole('table', { name: 'Records in the register' });
+    expect(await within(register).findByText('2060-04-01 BS')).toBeInTheDocument();
+    expect(within(register).getByText('Kaski, Syangja')).toBeInTheDocument();
+    fireEvent.click(within(register).getByRole('button', { name: 'Link Rato Khola Plant to a project' }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('option', { name: /Upper Trishuli/ });
+    fireEvent.change(within(dialog).getByLabelText('Project'), { target: { value: 'p-1' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Link' }));
+    await waitFor(() => expect(linked).toEqual([
+      { key: 'doed_hydro_plants', project_id: 'p-1', external_id: '1_gtd/Rato Khola Plant' }]));
   });
 });

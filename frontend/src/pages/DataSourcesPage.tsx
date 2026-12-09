@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, ExternalLink, Link2, RefreshCw, Search, X } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Badge, type BadgeTone } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card, CardHeader } from '@/components/common/Card';
@@ -17,16 +17,19 @@ import { getErrorMessage } from '@/services/api';
 import { useProposeChange } from '@/services/changeRequests';
 import {
   type ComparedField, type ComparedState, type Comparison, type DataSource, type LicenceRecord, type MatchReasons,
-  type SourceLink, type SourceSnapshot, useComparison, useDataSources, useDecideLink, useLinkByHand,
+  type SourceLink, type SourceSnapshot, recordId, useComparison, useDataSources, useDecideLink, useLinkByHand,
   useSourceLinks, useSourceRecords, useSyncSource,
 } from '@/services/dataSources';
 import { useAuthStore } from '@/store/useAuthStore';
+import { cn } from '@/utils/cn';
 import { formatDate, formatNumber, toNumber } from '@/utils/format';
 
 const mw = (value: string | null | undefined) => {
   const n = toNumber(value ?? null);
   return n === null ? '—' : `${formatNumber(n, 'en', n % 1 === 0 ? 0 : 1)} MW`;
 };
+/** The district, or all of them when the record spans several. */
+const place = (record: LicenceRecord) => record.district ?? (record.districts?.length ? record.districts.join(', ') : null);
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 const dateTime = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -71,7 +74,7 @@ function RecordCell({ record, licence }: { record: LicenceRecord | null; licence
       <span className="font-medium">{record.name}</span>
       <span className="block text-xs text-muted">
         Licence {record.licence_no} · {mw(record.capacity_mw)}
-        {record.district ? ` · ${record.district}` : ''}
+        {place(record) ? ` · ${place(record)}` : ''}
       </span>
       {record.promoter && <span className="block text-xs text-muted">{record.promoter}</span>}
     </div>
@@ -412,6 +415,7 @@ function ComparisonDrawer({ link, source, canPropose, onClose, onNotice }: {
               <p className="text-muted">
                 Licence {data.record.licence_no} · {mw(data.record.capacity_mw)} · issued {data.record.issue_bs ?? '—'} BS
                 {data.record.validity_bs ? ` · valid to ${data.record.validity_bs} BS` : ''}
+                {data.record.cod_bs ? ` · operating since ${data.record.cod_bs} BS` : ''}
               </p>
               {data.record.promoter && <p className="text-muted">{data.record.promoter}</p>}
               <p className="mt-1 text-xs text-muted">
@@ -489,7 +493,7 @@ function LinkModal({ record, source, onClose, onNotice }: {
       isOpen
       onClose={onClose}
       title={`Link licence ${record.licence_no}`}
-      description={`${record.name}, ${mw(record.capacity_mw)}${record.district ? `, ${record.district}` : ''}`}
+      description={`${record.name}, ${mw(record.capacity_mw)}${place(record) ? `, ${place(record)}` : ''}`}
       size="md"
       footer={
         <div className="flex justify-end gap-2">
@@ -499,7 +503,7 @@ function LinkModal({ record, source, onClose, onNotice }: {
             loading={link.isPending}
             onClick={() =>
               link.mutate(
-                { key: source.key, projectId, externalId: record.licence_no },
+                { key: source.key, projectId, externalId: recordId(record) },
                 {
                   onSuccess: (l) => {
                     onNotice(`${l.project?.name}: linked to licence ${record.licence_no}.`);
@@ -545,14 +549,11 @@ function Register({ source, canLink, onNotice }: { source: DataSource; canLink: 
     },
     { key: 'licence', header: 'Licence', render: (r) => r.licence_no },
     { key: 'capacity', header: 'Capacity', align: 'right', render: (r) => mw(r.capacity_mw) },
-    { key: 'district', header: 'District', hideOnMobile: true, render: (r) => r.district ?? '—' },
+    { key: 'district', header: 'District', hideOnMobile: true, render: (r) => place(r) ?? '—' },
     { key: 'promoter', header: 'Promoter', hideOnMobile: true, render: (r) => r.promoter ?? '—' },
-    {
-      key: 'valid',
-      header: 'Valid to',
-      hideOnMobile: true,
-      render: (r) => (r.validity_bs ? `${r.validity_bs} BS` : '—'),
-    },
+    source.fields.includes('acod')
+      ? { key: 'cod', header: 'Operating since', hideOnMobile: true, render: (r) => (r.cod_bs ? `${r.cod_bs} BS` : '—') }
+      : { key: 'valid', header: 'Valid to', hideOnMobile: true, render: (r) => (r.validity_bs ? `${r.validity_bs} BS` : '—') },
   ];
   if (canLink) {
     columns.push({
@@ -594,7 +595,7 @@ function Register({ source, canLink, onNotice }: { source: DataSource; canLink: 
           caption="Records in the register"
           columns={columns}
           rows={records.data?.data ?? []}
-          rowKey={(r) => r.licence_no}
+          rowKey={recordId}
           loading={records.isLoading}
           empty={<EmptyState title="No record matches" />}
         />
@@ -606,6 +607,12 @@ function Register({ source, canLink, onNotice }: { source: DataSource; canLink: 
 
 // ---------------------------------------------------------------- page
 
+/** "DoED power plants in operation: hydro above 1 MW" -> "Power plants in operation". */
+const tabLabel = (source: DataSource) => {
+  const name = source.label.replace(/^DoED\s+/, '').split(':')[0];
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
 export default function DataSourcesPage() {
   const roles = useAuthStore((state) => state.user?.roles ?? []);
   const isAdmin = roles.includes('admin');
@@ -613,6 +620,9 @@ export default function DataSourcesPage() {
   const sources = useDataSources();
   const [notice, setNotice] = useState<string | null>(null);
   const [comparing, setComparing] = useState<SourceLink | null>(null);
+  const [params, setParams] = useSearchParams();
+  const list = sources.data ?? [];
+  const source = list.find((s) => s.key === params.get('source')) ?? list[0];
 
   return (
     <>
@@ -627,28 +637,55 @@ export default function DataSourcesPage() {
       )}
       {sources.isError ? (
         <ErrorState error={sources.error} onRetry={() => void sources.refetch()} />
-      ) : sources.isLoading ? (
+      ) : sources.isLoading || !source ? (
         <Skeleton className="h-40 w-full" />
       ) : (
-        <div className="flex flex-col gap-6">
-          {(sources.data ?? []).map((source) => (
-            <section key={source.key} aria-label={source.label} className="flex flex-col gap-6">
-              <SourceCard source={source} isAdmin={isAdmin} onNotice={setNotice} />
-              <ReviewQueue source={source} canDecide={canAuthor} onNotice={setNotice} />
-              <LinkedProjects source={source} onCompare={setComparing} />
-              <Register source={source} canLink={canAuthor} onNotice={setNotice} />
-              {comparing && comparing.source === source.key && (
-                <ComparisonDrawer
-                  link={comparing}
-                  source={source}
-                  canPropose={canAuthor}
-                  onClose={() => setComparing(null)}
-                  onNotice={setNotice}
-                />
-              )}
-            </section>
-          ))}
-        </div>
+        <>
+          <div role="tablist" aria-label="Sources" className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
+            {list.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                role="tab"
+                id={`source-tab-${s.key}`}
+                aria-selected={s.key === source.key}
+                aria-controls="source-tabpanel"
+                onClick={() => {
+                  setComparing(null);
+                  setParams(s.key === list[0].key ? {} : { source: s.key }, { replace: true });
+                }}
+                className={cn(
+                  '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+                  s.key === source.key ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg',
+                )}
+              >
+                {tabLabel(s)}
+                {s.links.suggested > 0 && <Badge tone="warning">{`${s.links.suggested} to review`}</Badge>}
+              </button>
+            ))}
+          </div>
+          <section
+            id="source-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`source-tab-${source.key}`}
+            aria-label={source.label}
+            className="flex flex-col gap-6"
+          >
+            <SourceCard source={source} isAdmin={isAdmin} onNotice={setNotice} />
+            <ReviewQueue source={source} canDecide={canAuthor} onNotice={setNotice} />
+            <LinkedProjects source={source} onCompare={setComparing} />
+            <Register key={source.key} source={source} canLink={canAuthor} onNotice={setNotice} />
+            {comparing && comparing.source === source.key && (
+              <ComparisonDrawer
+                link={comparing}
+                source={source}
+                canPropose={canAuthor}
+                onClose={() => setComparing(null)}
+                onNotice={setNotice}
+              />
+            )}
+          </section>
+        </>
       )}
     </>
   );

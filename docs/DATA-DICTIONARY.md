@@ -2,7 +2,7 @@
 
 > Generated from the SQLAlchemy models by `backend/scripts/generate_data_dictionary.py`. Do not edit by hand; run `python -m backend.scripts.generate_data_dictionary` and commit the result.
 
-**94 tables and views, 1401 columns.** Dates are stored as AD `DATE` columns with a paired `*_bs` text column (`YYYY-MM-DD` Bikram Sambat) where the business needs both calendars. Descriptions come from the model docstrings.
+**97 tables and views, 1436 columns.** Dates are stored as AD `DATE` columns with a paired `*_bs` text column (`YYYY-MM-DD` Bikram Sambat) where the business needs both calendars. Descriptions come from the model docstrings.
 
 ## Contents
 
@@ -23,7 +23,7 @@
 - **Documents**: `document_approval_requests`, `document_blobs`, `document_versions`, `documents`
 - **Import / ETL**: `airflow_loan_dag_runs`, `loan_data_provenance`, `loan_reconciliation_log`
 - **Bulk import tracking**: `import_batches`, `import_row_errors`
-- **Other**: `bank_imports`
+- **Other**: `bank_imports`, `external_identities`, `source_records`, `source_snapshots`
 
 ## Projects
 
@@ -2231,3 +2231,57 @@ The files as uploaded (encrypted), the reconciliation shown at preview, and the 
 | `applied_by` | VARCHAR(100) | yes |  |  |
 | `applied_at` | DATETIME | yes |  |  |
 | `result` | JSONB | yes |  |  |
+
+### `external_identities`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `project_id` | UUID | no |  | FK → projects.id, indexed |
+| `source` | VARCHAR(60) | no |  |  |
+| `external_id` | VARCHAR(100) | no |  |  |
+| `status` | VARCHAR(20) | no | `suggested` |  |
+| `match_method` | VARCHAR(30) | no |  |  |
+| `score` | NUMERIC(4, 3) | no |  |  |
+| `reasons` | JSONB | yes |  |  |
+| `suggested_at` | DATETIME | no | `now()` |  |
+| `decided_by` | VARCHAR(100) | yes |  |  |
+| `decided_at` | DATETIME | yes |  |  |
+| `note` | VARCHAR(255) | yes |  |  |
+
+Constraints and composite indexes: unique (project_id, source, external_id).
+
+### `source_records`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `snapshot_id` | UUID | no |  | FK → source_snapshots.id, indexed |
+| `source` | VARCHAR(60) | no |  |  |
+| `external_id` | VARCHAR(100) | no |  |  |
+| `data` | JSONB | no |  |  |
+| `row_sha256` | VARCHAR(64) | no |  |  |
+
+Constraints and composite indexes: unique (snapshot_id, external_id).
+
+### `source_snapshots`
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no |  | PK |
+| `source` | VARCHAR(60) | no |  | indexed |
+| `url` | VARCHAR(500) | no |  |  |
+| `fetched_at` | DATETIME | no | `now()` |  |
+| `fetched_by` | VARCHAR(100) | no |  |  |
+| `status` | VARCHAR(20) | no |  |  |
+| `http_status` | INTEGER | yes |  |  |
+| `content_sha256` | VARCHAR(64) | yes |  |  |
+| `raw_content` | TEXT | yes |  |  |
+| `source_updated_text` | VARCHAR(100) | yes |  |  |
+| `source_as_of` | DATE | yes |  |  |
+| `row_count` | INTEGER | yes |  |  |
+| `declared_count` | INTEGER | yes |  |  |
+| `declared_capacity_mw` | NUMERIC(14, 3) | yes |  |  |
+| `parsed_capacity_mw` | NUMERIC(14, 3) | yes |  |  |
+| `changes` | JSONB | yes |  |  |
+| `error` | TEXT | yes |  |  |

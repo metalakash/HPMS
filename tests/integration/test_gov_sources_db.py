@@ -16,7 +16,7 @@ from backend.app.models.gov_source import ExternalIdentity, SourceRecord, Source
 from backend.app.models.project import Project
 from backend.app.services import field_store, gov_sources
 from backend.scripts import seed_field_registry as seed
-from tests.gov_source_pages import ROWS, page
+from tests.gov_source_pages import ROWS, page, plants_page
 
 KEY = "doed_hydro_licence"
 REASON = "Official licence details from DoED for the credit file (test)"
@@ -28,8 +28,9 @@ async def registry(db_session):
 
 
 async def add_project(db, code, name, capacity, **kw):
+    kw = {"project_stage": "construction", "pipeline_status": "under_construction", **kw}
     project = Project(project_code=code, name_en=name, name_np=name, installed_capacity_mw=D(capacity),
-                      project_stage="construction", pipeline_status="under_construction", is_bank_financed=True, **kw)
+                      is_bank_financed=True, **kw)
     db.add(project)
     await db.flush()
     return project
@@ -63,6 +64,13 @@ async def test_the_same_page_again_is_unchanged_and_a_changed_row_is_named(db_se
     first = await snapshot(db_session, now=datetime.now(timezone.utc) - timedelta(minutes=5))
     again = await snapshot(db_session, now=datetime.now(timezone.utc) - timedelta(minutes=3))
     assert again.status == "unchanged" and again.raw_content is None and again.changes == {"same_as": str(first.id)}
+    # The page around the table differs (a menu, a token) but the register does not: still unchanged
+    reworded = await snapshot(db_session, page().replace("<h2>", "<h2 class='new'>"),
+                              now=datetime.now(timezone.utc) - timedelta(minutes=2))
+    assert reworded.status == "unchanged" and reworded.changes == {"same_as": str(first.id)}
+    redated = await snapshot(db_session, page(updated="November 2, 2026"),
+                             now=datetime.now(timezone.utc) - timedelta(minutes=1))
+    assert redated.status == "ok" and redated.changes == {"added": [], "removed": [], "changed": []}
 
     rows = [ROWS[0][:1] + ("25.000",) + ROWS[0][2:], ROWS[1]]
     changed = await snapshot(db_session, page(rows=rows))
@@ -222,3 +230,50 @@ async def test_a_record_can_be_linked_by_hand_and_a_rejected_suggestion_stays_re
     again = await api.post(f"/api/v1/sources/{KEY}/links", headers=people["maker"],
                            json={"project_id": str(ghatte.id), "external_id": "AA-103"})
     assert again.status_code == 409
+
+
+async def test_a_plant_in_operation_offers_its_operation_date_and_says_why_it_has_no_district(api, db_session, people):
+    plant = await add_project(db_session, "GS-020", "Seto Khola Hydropower", "8", pipeline_status="under_operation",
+                              project_stage="operation")
+    await own(db_session, plant)
+    shot = await gov_sources.take_snapshot(db_session, "doed_hydro_plants", actor="tester", content=plants_page())
+    assert shot.status == "ok" and shot.row_count == 3
+    ids = sorted(r.external_id for r in (await db_session.execute(
+        select(SourceRecord).where(SourceRecord.snapshot_id == shot.id))).scalars())
+    assert ids == ["1_gtd/Kalo Khola HEP", "1_gtd/Seto Khola HEP", "AA-101"]
+
+    [link] = (await api.get("/api/v1/sources/doed_hydro_plants/links?status=suggested",
+                            headers=people["maker"])).json()["data"]
+    assert link["external_id"] == "1_gtd/Seto Khola HEP"
+    await api.post(f"/api/v1/sources/links/{link['id']}/decision", headers=people["maker"], json={"confirm": True})
+    fields = {f["field_key"]: f for f in (await api.get(
+        f"/api/v1/sources/links/{link['id']}/comparison", headers=people["maker"])).json()["data"]["fields"]}
+    assert fields["district"]["note"] == "Spans Dolakha and Ramechhap; choose the district by hand"
+    assert fields["acod"]["state"] == "unavailable" and fields["acod"]["note"] == "No commercial operation date listed"
+    assert fields["generation_license_number"]["official"] == "1_gtd"
+
+    sources = {s["key"]: s for s in (await api.get("/api/v1/sources", headers=people["maker"])).json()["data"]}
+    assert "acod" in sources["doed_hydro_plants"]["fields"] and "acod" not in sources[KEY]["fields"]
+    assert sources["doed_hydro_plants"]["links"]["confirmed"] == 1
+
+
+async def test_official_operation_date_reaches_the_profile(api, db_session, people):
+    plant = await add_project(db_session, "GS-021", "Kalo Khola Hydropower", "12", pipeline_status="under_operation",
+                              project_stage="operation")
+    await own(db_session, plant)
+    shot = await gov_sources.take_snapshot(db_session, "doed_hydro_plants", actor="tester", content=plants_page())
+    [link] = (await api.get("/api/v1/sources/doed_hydro_plants/links?status=suggested",
+                            headers=people["maker"])).json()["data"]
+    await api.post(f"/api/v1/sources/links/{link['id']}/decision", headers=people["maker"], json={"confirm": True})
+    r = await propose(api, people["maker"], plant, {
+        "source": "doed_hydro_plants", "snapshot_id": str(shot.id), "external_id": "1_gtd/Kalo Khola HEP",
+        "source_reference": "DoED power plants in operation, October 15, 2026", "acod": "2000-07-11",
+        "district": "MAKAWANPUR", "province": "Province 3"})
+    assert r.status_code in (200, 201), r.text
+    rid = r.json()["data"]["approval_request_id"]
+    await approve(api, people["approver"], rid)
+    await approve(api, people["admin"], rid)
+    profile = await field_store.read_profile(db_session, plant.id)
+    assert profile["values"]["acod"] == date(2000, 7, 11) and profile["values"]["district"] == "MAKAWANPUR"
+    assert profile["provenance"]["acod"]["provider"] == "doed"
+

@@ -31,7 +31,8 @@ async def main(key: str, file: Optional[Path] = None, actor: str = "sync-script"
             print(f"  {snapshot.row_count} records, {snapshot.parsed_capacity_mw} MW, "
                   f"as published {snapshot.source_updated_text or 'undated'}")
             changes = snapshot.changes or {}
-            print("  " + ", ".join(f"{len(changes.get(k, []))} {k}" for k in ("added", "removed", "changed")))
+            print("  first copy kept" if changes.get("first_copy") else
+                  "  " + ", ".join(f"{len(changes.get(k, []))} {k}" for k in ("added", "removed", "changed")))
     await engine.dispose()
     return 0 if snapshot.status in ("ok", "unchanged") else 1
 

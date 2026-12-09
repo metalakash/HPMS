@@ -120,20 +120,27 @@ The dashboard charts added on 8 Dec 2026 read straight from the stored values, s
 
 ### Built so far (December 2026)
 
-- **DoED construction licences, hydro above 1 MW** (`doed_hydro_licence`):
-  - Each check is kept as a dated snapshot (`source_snapshots`, `source_records`), with the raw page.
-  - The rows must match the page's own footer. If they don't, the snapshot is stored as *failed* with the reason.
-  - An identical page is recorded as *unchanged*. Later checks name the licences added, removed or changed.
-- **Crosswalk** (`external_identities`, under the project's row security):
+- **Two DoED registers, hydro above 1 MW**:
+  - **Generation licences** (`doed_hydro_licence`, `/pages/clhydromorethan1/`). DoED's menu files this list under उत्पादन अनुमतिपत्र; the URL keeps the older "construction licence" name.
+  - **Power plants in operation** (`doed_hydro_plants`, `/pages/powerplantsmorethan1/`). It has the same columns plus each plant's commercial operation date (COD).
+  - `/pages/hydromorethan1/` is the survey-licence list and is not connected.
+- **Checking a page:**
+  - Each check is kept as a dated copy, with the raw page.
+  - The rows must match the page's own totals line. If they don't, the copy is stored as *failed*, with the reason.
+  - A copy whose rows and publication date are all the same is recorded as *unchanged*.
+  - Each row is fingerprinted from its published cells, leaving out the serial number. So a licence inserted above it does not mark it as changed.
+- **Records:**
+  - A record is known by its licence number. Where one licence covers several plants (NEA's older plants share `1_gtd`), it is known by licence and plant name, and the shared number is not treated as a certain match.
+  - A project that spans several districts gets no single district. Its comparison asks for the district to be chosen by hand.
+- **Crosswalk:**
   - Suggestions come from licence number, name or promoter with capacity and river, or position within 3 km at a similar capacity.
   - A maker or admin confirms or rejects each one, or links a record by hand. Nothing is ever confirmed automatically.
 - **Official values** (change kind `OFFICIAL_VALUES`):
-  - For a confirmed link, *Data sources → Compare* shows the profile beside the record: district and province, coordinates, licence number, dates, authority and river.
-  - The chosen values go through maker-checker. On approval they are stored as verified, with provider `doed`, channel `gov_source`, and the source's publication date as their date.
-  - Values cannot be edited along the way: they must equal the record at proposal and again at approval.
-- **Licence expiry:** DoED's validity dates fall after BS 2100, beyond the date-conversion tables. Expiry is therefore kept in BS only and is not proposed in AD.
-- **Refresh:** administrators use *Check now*, at most once a minute. Or run `python -m backend.scripts.sync_gov_source`.
-- **Next:** DoED's operating/generation-licence list. The construction table does not list plants already in operation.
+  - Data sources → Compare puts the profile beside the record: district and province, coordinates, licence number, dates, authority, river, and the actual COD for plants.
+  - Chosen values go through maker-checker. On approval they are stored as verified, with provider `doed`, channel `gov_source`, and the source's publication date.
+  - Values must equal the record when proposed and again when approved.
+- **Licence expiry:** most validity dates fall after BS 2100, beyond the date-conversion tables. They are kept in BS only.
+- **Refresh:** administrators use *Check now* on each source's tab, at most once a minute. Or run `python -m backend.scripts.sync_gov_source --source doed_hydro_plants`.
 
 ## Constraints
 
