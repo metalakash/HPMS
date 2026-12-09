@@ -17,6 +17,7 @@ from uuid import UUID
 import strawberry
 from sqlalchemy import func, select
 from strawberry.types import Info
+from backend.app.utils.provinces import matches as province_matches
 
 logger = logging.getLogger(__name__)
 
@@ -207,7 +208,7 @@ class Query:
         if pipeline_status:
             query = query.where(Project.pipeline_status == pipeline_status)
         if province:
-            query = query.where(Project.province == province)
+            query = query.where(province_matches(Project.province, province))
         query = await RLSService.scope_query(db, user, query)
 
         total = await db.execute(select(func.count()).select_from(query.subquery()))

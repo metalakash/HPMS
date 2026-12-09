@@ -112,6 +112,18 @@ describe('Data sources', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('linked to licence AA-101');
   });
 
+  it('still opens when the API is a release behind and sends no field list', async () => {
+    signIn({ roles: ['maker'] });
+    serve();
+    const older: Partial<DataSource> = { ...source };
+    delete older.fields;
+    server.use(http.get('*/api/v1/sources', () => HttpResponse.json({ data: [older] })));
+    renderRoute('/data-sources');
+
+    expect(await screen.findByText('DoED generation licences: hydro above 1 MW')).toBeInTheDocument();
+    expect(await screen.findByRole('columnheader', { name: 'Valid to' })).toBeInTheDocument();
+  });
+
   it('compares a linked project with the record and proposes the missing values together', async () => {
     signIn({ roles: ['maker'] });
     const { proposed } = serve();

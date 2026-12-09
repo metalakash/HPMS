@@ -1,13 +1,40 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, Droplets, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Droplets, ShieldCheck } from 'lucide-react';
+import { Spinner } from '@/components/common/Spinner';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Field';
 import { getErrorMessage } from '@/services/api';
 import { authApi } from '@/services/endpoints';
+import { wakeServer } from '@/services/serverWake';
 import { isSessionValid, useAuthStore } from '@/store/useAuthStore';
 import { isMfaChallenge, type TokenResponse } from '@/types/api';
+
+/** How long the server may take before we say it is waking up: a warm server answers well within this. */
+const SLOW_MS = 2500;
+
+/** Starts the API as the page opens; 'waking' only once it is slow to answer, 'woke' when it answered after that. */
+function useServerWake() {
+  const [state, setState] = useState<'checking' | 'waking' | 'ready' | 'woke'>('checking');
+  useEffect(() => {
+    let live = true;
+    let slow = false;
+    const timer = window.setTimeout(() => {
+      slow = true;
+      if (live) setState('waking');
+    }, SLOW_MS);
+    void wakeServer().then((up) => {
+      window.clearTimeout(timer);
+      if (live) setState(up ? (slow ? 'woke' : 'ready') : 'checking');
+    });
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return state;
+}
 
 export default function LoginPage() {
   const valid = useAuthStore(isSessionValid);
@@ -23,6 +50,7 @@ export default function LoginPage() {
   const [code, setCode] = useState('');
   // Why we are back at the password step (an expired sign-in session), shown until the next attempt
   const [notice, setNotice] = useState('');
+  const server = useServerWake();
 
   const finish = (response: TokenResponse) => {
     setSession(response);
@@ -30,7 +58,11 @@ export default function LoginPage() {
   };
 
   const login = useMutation({
-    mutationFn: authApi.login,
+    // A sleeping server is woken first, so the sign-in request itself does not time out on a cold start
+    mutationFn: async (credentials: Parameters<typeof authApi.login>[0]) => {
+      await wakeServer();
+      return authApi.login(credentials);
+    },
     onSuccess: (response) => {
       if (isMfaChallenge(response)) {
         setChallenge(response.mfa_token);
@@ -93,6 +125,18 @@ export default function LoginPage() {
             {challenge
               ? 'Enter the code from your authenticator app'
               : 'Use your bank directory (AD) credentials'}
+          </p>
+          <p role="status" className="min-h-5 text-xs text-muted">
+            {server === 'waking' && (
+              <span className="inline-flex items-center gap-1.5">
+                <Spinner size="sm" label="" /> Waking the server: idle demo servers sleep, so this can take up to a minute.
+              </span>
+            )}
+            {server === 'woke' && (
+              <span className="inline-flex items-center gap-1.5 text-success">
+                <CheckCircle2 className="size-3.5" aria-hidden="true" /> Server is ready.
+              </span>
+            )}
           </p>
         </div>
         <form

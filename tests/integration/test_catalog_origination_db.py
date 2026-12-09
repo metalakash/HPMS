@@ -106,6 +106,18 @@ async def test_catalog_search_matches_name_code_district_and_licence(api, world)
     assert await codes("100%") == []  # wildcard characters are literal
 
 
+async def test_a_province_filter_finds_numbered_records_under_the_name(api, world):
+    # Government lists still number the provinces; the filter and the rows use the name
+    world["other"].province = "Province 4"
+    world["catalog"].province = "Province 3"
+    await world["db"].flush()
+    r = await api.get("/api/v1/projects/catalog", headers=world["maker"], params={"province": "Gandaki"})
+    assert r.status_code == 200, r.text
+    assert [(p["project_code"], p["province"]) for p in r.json()["data"]] == [("CT-002", "Gandaki")]
+    r = await api.get("/api/v1/projects", headers=world["admin"], params={"scope": "all", "province": "Gandaki"})
+    assert {p["project_code"] for p in r.json()["data"]} == {"BK-001", "CT-002"}
+
+
 async def test_catalog_rows_carry_the_baseline_parameters_a_proposal_is_filled_from(api, world):
     r = await api.get("/api/v1/projects/catalog", headers=world["maker"], params={"q": "seti"})
     row = r.json()["data"][0]

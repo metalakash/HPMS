@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, func
 from sqlalchemy.orm import joinedload
 
+from backend.app.utils.provinces import matches as province_matches, province_name
 from backend.app.models.project import Project, ProjectCapacityHistory
 from backend.app.models.financial import LoanAccount, LoanAccountRateHistory, BudgetLine
 from backend.app.models.audit import AuditLog, AuditLogRead
@@ -52,7 +53,7 @@ def covenant_shortfall_row(account, project) -> Dict[str, Any]:
     return {
         "project_code": project.project_code,
         "project_name_en": project.name_en,
-        "province": project.province,
+        "province": province_name(project.province),
         "district": project.district or "",
         "local_level": project.local_level or "",
         "finacle_account_id": account.finacle_account_id,
@@ -78,7 +79,7 @@ def geography_conditions(filters: Optional[ExportFilter]) -> list:
         return []
     conditions = []
     if filters.province:
-        conditions.append(Project.province == filters.province)
+        conditions.append(province_matches(Project.province, filters.province))
     if filters.district:
         conditions.append(Project.district == filters.district)
     if filters.local_level:
@@ -150,7 +151,7 @@ class ReportService:
                 "project_code": project.project_code,
                 "project_name_en": project.name_en,
                 "project_name_np": project.name_np,
-                "province": project.province,
+                "province": province_name(project.province),
                 "district": project.district or "",
                 "local_level": project.local_level or "",
                 "capacity_mw": float(project.installed_capacity_mw),
@@ -236,7 +237,7 @@ class ReportService:
             row_dict = {
                 "project_code": project.project_code,
                 "project_name_en": project.name_en,
-                "province": project.province,
+                "province": province_name(project.province),
                 "district": project.district or "",
                 "local_level": project.local_level or "",
                 "loan_account_id": str(account.id),
@@ -309,7 +310,7 @@ class ReportService:
             row_dict = {
                 "project_code": project.project_code,
                 "project_name_en": project.name_en,
-                "province": project.province,
+                "province": province_name(project.province),
                 "district": project.district or "",
                 "local_level": project.local_level or "",
                 "capacity_mw": float(project.installed_capacity_mw),

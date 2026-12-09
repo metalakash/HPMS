@@ -210,8 +210,10 @@ app.include_router(risk_router)
 app.include_router(documents_router)
 app.include_router(project_plans_router)
 
-# Health check
+# Health check. Also under /api/v1, the only prefix the hosted frontend proxies, so the sign-in page can wake a
+# sleeping free-plan server while someone types their password.
 @app.get("/health", tags=["monitoring"])
+@app.get("/api/v1/health", tags=["monitoring"], include_in_schema=False)
 async def health_check():
     """System health check endpoint."""
     return {

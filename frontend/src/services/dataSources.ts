@@ -116,7 +116,9 @@ export interface Comparison {
 }
 
 export const sourcesApi = {
-  list: () => api.get<{ data: DataSource[] }>('/api/v1/sources').then((r) => r.data.data),
+  // An API one release behind sends no field list; read that as none rather than failing the page
+  list: () => api.get<{ data: (Omit<DataSource, 'fields'> & { fields?: string[] })[] }>('/api/v1/sources')
+    .then((r) => r.data.data.map((source) => ({ ...source, fields: source.fields ?? [] }))),
   sync: (key: string) => api.post<{ data: SourceSnapshot }>(`/api/v1/sources/${key}/sync`).then((r) => r.data.data),
   links: (key: string, status: SourceLink['status']) =>
     api.get<{ data: SourceLink[] }>(`/api/v1/sources/${key}/links`, { params: { status } }).then((r) => r.data.data),

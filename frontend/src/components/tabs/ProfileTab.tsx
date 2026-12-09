@@ -42,9 +42,13 @@ const PROVIDERS: { key: string; label: string; hint: string }[] = [
 
 // ---------------------------------------------------------------- display helpers
 
-const SOURCE_LABEL: Record<string, string> = { bank: 'Bank', developer: 'Developer', consultant: 'Consultant' };
+const SOURCE_LABEL: Record<string, string> = {
+  bank: 'Bank', developer: 'Developer', consultant: 'Consultant',
+  doed: 'Department of Electricity Development (DoED)',
+};
 const CHANNEL_LABEL: Record<string, string> = {
   bank_entry: 'entered by the bank', cbs_sync: 'core banking sync', template_upload: 'template upload', portal: 'portal',
+  gov_source: 'the government register, through Data sources',
 };
 
 function sourceName(field: FieldDefinition) {
@@ -65,7 +69,7 @@ function provenanceText(field: FieldDefinition, p: Provenance | null | undefined
 }
 
 /** Short codes keep the source column narrow; the full name is read out and shown in the tooltip. */
-const SOURCE_CODE: Record<string, string> = { bank: 'Bank', developer: 'Dev', consultant: 'Cons' };
+const SOURCE_CODE: Record<string, string> = { bank: 'Bank', developer: 'Dev', consultant: 'Cons', doed: 'DoED' };
 
 /** Who supplies the field and whether the bank has verified it; the full trail is in the tooltip. */
 function SourceTag({ field, provenance, filled }: { field: FieldDefinition; provenance?: Provenance | null; filled: boolean }) {
@@ -75,14 +79,17 @@ function SourceTag({ field, provenance, filled }: { field: FieldDefinition; prov
   const override = status === 'override';
   // A value stored before the registry (no provenance) was never submitted: no verification mark
   const pending = filled && !verified && !override && provenance != null;
-  const code = cbs ? 'CBS' : SOURCE_CODE[field.provider] ?? humanize(field.provider);
+  // A value taken from a government register is tagged with the register, whoever usually supplies the field
+  const official = filled && provenance?.channel === 'gov_source' && provenance.provider ? provenance.provider : null;
+  const code = cbs ? 'CBS' : official ? SOURCE_CODE[official] ?? official.toUpperCase()
+    : SOURCE_CODE[field.provider] ?? humanize(field.provider);
   return (
     <span
       className="inline-flex items-center justify-end gap-1 text-2xs font-semibold uppercase tracking-wider text-muted"
       title={provenanceText(field, provenance, filled)}
     >
-      <span aria-hidden="true" className={cn(cbs && 'text-primary')}>{code}</span>
-      <span className="sr-only">{sourceName(field)}</span>
+      <span aria-hidden="true" className={cn((cbs || official) && 'text-primary')}>{code}</span>
+      <span className="sr-only">{official ? SOURCE_LABEL[official] ?? official : sourceName(field)}</span>
       <span className="grid size-3.5 place-items-center">
         {filled && verified && <CircleCheck className="size-3.5 text-success" aria-label="Verified" />}
         {filled && override && <TriangleAlert className="size-3.5 text-warning" aria-label="Keyed by hand" />}

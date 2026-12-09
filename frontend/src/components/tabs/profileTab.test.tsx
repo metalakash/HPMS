@@ -129,6 +129,28 @@ describe('profile tab', () => {
     expect(screen.queryByRole('heading', { name: /Customer/ })).not.toBeInTheDocument();
   });
 
+  it('tags a value taken from a government register with the register, verified', async () => {
+    serveProfile();
+    const official: ProjectProfile = {
+      ...PROFILE,
+      provenance: {
+        ...PROFILE.provenance,
+        turbine_type: { provider: 'doed', channel: 'gov_source', status: 'verified', as_of_ad: '2026-10-15',
+                        recorded_by: 'admin', recorded_at: '2026-12-09T10:00:00Z', verified_by: 'admin',
+                        verified_at: '2026-12-09T10:00:00Z' },
+      },
+    };
+    server.use(http.get('*/api/v1/projects/:id/profile', () => HttpResponse.json({ data: official })));
+    signIn();
+    renderRoute('/projects/p-1?tab=profile');
+
+    const tag = (await screen.findByText('DoED')).parentElement!;
+    expect(tag).toHaveAttribute('title', expect.stringContaining(
+      'Supplied by: Department of Electricity Development (DoED), via the government register, through Data sources'));
+    expect(within(tag).getByLabelText('Verified')).toBeInTheDocument();
+    expect(within(tag).getByText('Department of Electricity Development (DoED)')).toHaveClass('sr-only');
+  });
+
   it('labels follow the app sentence case but keep acronyms', () => {
     expect(displayLabel(field({ label_en: 'Point of Interconnection with NEA Grid' }), 'en'))
       .toBe('Point of interconnection with NEA grid');

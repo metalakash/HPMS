@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { envelope } from '@/test/fixtures';
 import { renderRoute, signIn } from '@/test/render';
@@ -38,6 +38,39 @@ describe('routing and auth', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid username or password');
     expect(useAuthStore.getState().token).toBeNull();
+  });
+
+  it('says the server is waking when it is slow, and signs in once it answers', async () => {
+    const user = userEvent.setup();
+    let loginsBeforeAwake = 0;
+    let awake = false;
+    server.use(
+      http.get('*/api/v1/health', async () => {
+        await delay(3200);
+        awake = true;
+        return HttpResponse.json({ status: 'healthy' });
+      }),
+      http.post('*/api/v1/auth/login', async () => {
+        if (!awake) loginsBeforeAwake += 1;
+        return HttpResponse.json(await import('@/test/fixtures').then((f) => f.tokenResponse));
+      }),
+    );
+    renderRoute('/loans');
+
+    expect(await screen.findByText(/Waking the server/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Username'), 'ram.sharma');
+    await user.type(screen.getByLabelText('Password'), 'correct');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('heading', { name: 'Loan accounts' }, { timeout: 8000 })).toBeInTheDocument();
+    expect(loginsBeforeAwake).toBe(0);
+  });
+
+  it('says nothing about waking when the server answers at once', async () => {
+    renderRoute('/login');
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 2700));
+    expect(screen.queryByText(/Waking the server/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Server is ready.')).not.toBeInTheDocument();
   });
 
   it('keeps the sign-in button disabled until both fields are filled', async () => {

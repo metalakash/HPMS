@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from decimal import Decimal
 
+from backend.app.utils.provinces import province_name
 from backend.app.database import get_db
 from backend.app.models.project import Project
 from backend.app.models.financial import LoanAccount
@@ -199,12 +200,14 @@ async def get_portfolio_breakdown(
         if members:
             by_status.append(_group(status, members))
 
-    provinces = sorted({r.province for r in rows if r.province})
+    # Numbered and named spellings of one province count together, under its name
+    named = {r.id: province_name(r.province) for r in rows}
+    provinces = sorted({p for p in named.values() if p})
     by_province = sorted(
-        (_group(p, [r for r in rows if r.province == p]) for p in provinces),
+        (_group(p, [r for r in rows if named[r.id] == p]) for p in provinces),
         key=lambda g: (-g.outstanding_principal, g.key),
     )
-    unrecorded = [r for r in rows if not r.province]
+    unrecorded = [r for r in rows if not named[r.id]]
     if unrecorded:
         by_province.append(_group(None, unrecorded))
 
@@ -304,7 +307,7 @@ async def get_project_analytics(
         installed_capacity_mw=project.installed_capacity_mw or Decimal("0"),
         pipeline_status=project.pipeline_status,
         project_stage=project.project_stage,
-        province=project.province,
+        province=province_name(project.province),
         total_sanctioned_amount=row.total_sanctioned or Decimal("0"),
         total_disbursed_amount=row.total_disbursed or Decimal("0"),
         total_outstanding_principal=row.total_outstanding or Decimal("0"),

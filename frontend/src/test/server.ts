@@ -7,6 +7,7 @@ const STAGE_TOTALS: Record<string, number> = { feasibility: 4, construction: 7, 
 
 /** Default happy-path handlers; override per test with server.use(...). */
 export const handlers = [
+  http.get('*/api/v1/health', () => HttpResponse.json({ status: 'healthy' })),
   http.post('*/api/v1/auth/login', async ({ request }) => {
     const body = (await request.json()) as { username: string; password: string };
     if (body.password !== 'correct') {

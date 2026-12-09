@@ -50,7 +50,7 @@ export interface FieldSection {
 
 export interface Provenance {
   provider: string;
-  channel: 'bank_entry' | 'cbs_sync' | 'template_upload' | 'portal';
+  channel: 'bank_entry' | 'cbs_sync' | 'template_upload' | 'portal' | 'gov_source';
   status: 'verified' | 'unverified' | 'override' | 'mismatch' | 'stale';
   as_of_ad: string | null;
   recorded_by: string;

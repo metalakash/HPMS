@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_, true as sa_true
 
+from backend.app.utils.provinces import matches as province_matches, province_name
 from backend.app.database import get_db
 from backend.app.models.project import (
     Project, RCODEvent, PipelineStatus, ProjectStage, HydrologyRecord, WaterLicense,
@@ -151,7 +152,7 @@ async def list_projects(
     if stage:
         query = query.where(Project.project_stage == stage)
     if province:
-        query = query.where(Project.province == province)
+        query = query.where(province_matches(Project.province, province))
 
     # Get total count
     if status:
@@ -159,7 +160,7 @@ async def list_projects(
     if stage:
         count_query = count_query.where(Project.project_stage == stage)
     if province:
-        count_query = count_query.where(Project.province == province)
+        count_query = count_query.where(province_matches(Project.province, province))
 
     # Row-level security: the page and the total see the same rows
     query = await RLSService.scope_query(db, current_user, query)
@@ -183,7 +184,7 @@ async def list_projects(
             project_code=p.project_code,
             name_en=p.name_en,
             name_np=p.name_np,
-            province=p.province,
+            province=province_name(p.province),
             installed_capacity_mw=p.installed_capacity_mw,
             project_stage=p.project_stage,
             pipeline_status=p.pipeline_status,
@@ -249,7 +250,7 @@ async def search_catalog(
 
     conditions = [Project.is_bank_financed.is_(False)]
     if province:
-        conditions.append(Project.province == province)
+        conditions.append(province_matches(Project.province, province))
     if stage:
         conditions.append(Project.project_stage == stage)
     if q and q.strip():
@@ -273,7 +274,7 @@ async def search_catalog(
     items = [
         CatalogProjectResponse(
             id=str(p.id), project_code=p.project_code, name_en=p.name_en, name_np=p.name_np,
-            province=p.province, district=p.district, local_level=p.local_level,
+            province=province_name(p.province), district=p.district, local_level=p.local_level,
             installed_capacity_mw=p.installed_capacity_mw, project_stage=p.project_stage,
             pipeline_status=p.pipeline_status, river_basin=basin, license_number=number, license_status=lic_status,
         )

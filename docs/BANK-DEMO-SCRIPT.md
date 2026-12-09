@@ -1,4 +1,4 @@
-# HPMS internal demo script (about 28 minutes)
+# HPMS internal demo script (about 30 minutes)
 
 For presenting HPMS inside the bank, to management and to the credit, risk, compliance, IT and audit teams,
 on the hosted demo, with synthetic data: say so first. One segment ("Our own book") runs on the presenter's
@@ -15,9 +15,13 @@ person and approved by another, and every step on a tamper-evident record.**
 
 ## Preflight (15 minutes before)
 
-- [ ] Open the API status link: the free hosting tier sleeps, and the first request takes about 30 seconds.
+- [ ] Open the web app 15 minutes early. The free hosting sleeps when idle, and the sign-in page says
+      "Waking the server" until it answers (up to a minute). Sign-in waits for it rather than failing.
+- [ ] API status link: `schema_revision` equals `expected_revision`. If not, a deploy is still going on.
 - [ ] Sign in as `admin`. Admin page, **Reset demo data**, confirm. Wait for "50 projects ... documents".
 - [ ] Admin page: audit log shows **Intact**.
+- [ ] Data sources: each tab (Generation licences, Power plants in operation) shows a copy dated within the
+      week. If either says none, press **Check now** on it as `admin`; DoED's page takes a few seconds.
 - [ ] Open four tabs, one per account you will use: `admin`, `maker`, `approver`, `admin2` (private windows,
       or different browsers), so switching user takes a click, not a sign-in.
 - [ ] Browser zoom 110%, notifications off.
@@ -63,15 +67,16 @@ Point each part at the team it matters to most, so every department sees its own
 | 16:00 | **Lending view** | "The quarterly projection, and our energy lending share against the regulator's minimum." | Loan projection; Energy financing |
 | 18:00 | **Reports** | "Reports without SQL, in Excel, Word or PDF with Bikram Sambat and AD dates; one consolidated report across lending, covenants and budget." | Reports: source **Consolidated**, pick columns, **Preview**; format Excel, **Download** |
 | 20:00 | **Regulatory and stakeholders** | "Filing calendar on the BS fiscal year, reminders, and a history of dealings with each stakeholder." | Regulatory: say the calendar fills from **our** compliance team's list of filings; Stakeholder contacts: History |
-| 21:30 | **Control and security** | "Every change is hash-chained; a blocked user is signed out at once; five wrong passwords lock an account; signing out ends the session on the server; roles we choose must use two-step sign-in; a guest sees screens but not our figures." | `admin`: Admin page: audit **Intact**, user accounts (Block, Role). Optional: sign in as `guest`, open the Dashboard: totals show "—" |
-| 23:00 | **Our own book** (laptop) | "This is not a demo dataset. These are the workbooks our credit department already keeps. HPMS reads them as they are, checks every total against the workbook's own, and flags where the legend and the row colours disagree. Nothing changes until a second administrator approves." | Laptop, `admin`: Admin, **Import bank workbooks**: choose both files, **Read and check** (walk the totals and status tables), **Submit for approval**. `approver`: Approvals, Recommend. `admin2`: **Approve and apply**. Dashboard and Loan projection: our book |
-| 26:00 | **What it needs from us** | "Seven inputs from our departments move this from demo to proof of concept. Our book can be loaded from our workbooks today; the core banking connection follows." | RFP status report: "What the bank needs to provide" (B1 to B7) and the four-step plan |
+| 21:30 | **Checked against the government register** | "Licence numbers, districts and operation dates are published by the Department of Electricity Development. We read its registers, keep every copy, and refuse a copy whose rows do not add up to the page's own total. A link between a register entry and one of our projects is suggested, never assumed: a person confirms it, and the official values go through the same two approvals as any other change." Say that the demo projects are invented, so none of them is on DoED's lists: linking is shown on our own book | `admin`: Data sources. Generation licences tab: the totals check and "Since the copy before"; Power plants in operation tab: the register, with operation dates. Point at a row's **Link** button without saving |
+| 23:00 | **Control and security** | "Every change is hash-chained; a blocked user is signed out at once; five wrong passwords lock an account; signing out ends the session on the server; roles we choose must use two-step sign-in; a guest sees screens but not our figures." | `admin`: Admin page: audit **Intact**, user accounts (Block, Role). Optional: sign in as `guest`, open the Dashboard: totals show "—" |
+| 24:30 | **Our own book** (laptop) | "This is not a demo dataset. These are the workbooks our credit department already keeps. HPMS reads them as they are, checks every total against the workbook's own, and flags where the legend and the row colours disagree. Nothing changes until a second administrator approves." | Laptop, `admin`: Admin, **Import bank workbooks**: choose both files, **Read and check** (walk the totals and status tables), **Submit for approval**. `approver`: Approvals, Recommend. `admin2`: **Approve and apply**. Dashboard and Loan projection: our book. Then Data sources, Power plants in operation: the suggested links between DoED's list and our plants, waiting for review |
+| 27:30 | **What it needs from us** | "Seven inputs from our departments move this from demo to proof of concept. Our book can be loaded from our workbooks today; the core banking connection follows." | RFP status report: "What the bank needs to provide" (B1 to B7) and the four-step plan |
 
 ## The honest close (every time)
 
 "What is solid: the portfolio, covenants on fiscal quarters, maker-checker on every critical change, documents,
-budgets, reports in both calendars, the audit chain, and loading our own book from the credit department's
-workbooks. What waits on us: a sample end-of-day loan extract to
+budgets, reports in both calendars, the audit chain, loading our own book from the credit department's
+workbooks, and checking our records against DoED's published registers. What waits on us: a sample end-of-day loan extract to
 switch core banking from sample data to live, a test directory account for sign-in, our compliance team's list
 of filings, our covenant conventions, and a decision on where the proof of concept is hosted. What is not done
 yet: the independent penetration test, and a load test on proper hosting."
@@ -92,6 +97,7 @@ Then the ask: **an owner and a date for each of the seven inputs.**
 | Has it been penetration tested? | Not yet independently. It is planned once proof-of-concept hosting is decided. |
 | Where would our data live? | Our decision: on our premises, in our cloud, or with a provider we approve. The public demo never holds our data. |
 | How many users can it take? | Measured on a laptop so far; it will be load tested on the proof-of-concept hosting against a target we set. |
+| Where do the "official" values come from? | DoED's public registers of generation licences and of plants in operation, read from its website. Every copy is kept with the date DoED published it. A value is taken only after someone links the record to our project and a second person approves. Other registers (NEA, the regulator, company filings) are planned next. |
 | Nepali? | Bikram Sambat dates throughout, Nepali interface language, Nepali names stored. |
 | What would it take to start? | The seven inputs, then four steps: agree the rules, connect, harden, accept. Each is about a week once its inputs arrive. |
 

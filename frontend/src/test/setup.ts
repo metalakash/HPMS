@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useUIStore } from '@/store/useUIStore';
+import { resetServerWake } from '@/services/serverWake';
 import { server } from './server';
 
 // Route tests lazy-load a page chunk first; the 1s default is too tight on a busy machine.
@@ -36,6 +37,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  resetServerWake();
   useAuthStore.setState(initialAuth, true);
   useUIStore.setState(initialUI, true);
   useNotificationStore.setState(initialNotifications, true);
